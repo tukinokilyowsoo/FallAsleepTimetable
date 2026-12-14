@@ -4,7 +4,9 @@ import io.github.fallasleeptimetable.data.CourseSessionEntity
 import io.github.fallasleeptimetable.data.CourseWithSessions
 import io.github.fallasleeptimetable.data.TermEntity
 import io.github.fallasleeptimetable.data.TimeSlotEntity
+import io.github.fallasleeptimetable.domain.dateForWeekday
 import io.github.fallasleeptimetable.domain.weekNumberFor
+import io.github.fallasleeptimetable.domain.weekStartFor
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,6 +35,8 @@ object IcsExporter {
         now: Instant = Instant.now(),
     ): String {
         val startDate = LocalDate.ofEpochDay(term.startDateEpochDay)
+        // RRULE 的周起始跟随开学日期的星期；MO/TU/WE/TH/FR/SA/SU。
+        val weekStartCode = startDate.dayOfWeek.name.take(2)
         val slotByPeriod = timeSlots.associateBy { it.period }
         val stamp = now.atZone(ZoneOffset.UTC).format(stampFormatter)
 
@@ -56,9 +60,10 @@ object IcsExporter {
                 if (session.dayOfWeek !in 1..7) return@sessionLoop
 
                 val firstWeek = activeWeeks.first()
-                val date = startDate
-                    .plusWeeks((firstWeek - 1).toLong())
-                    .plusDays((session.dayOfWeek - 1).toLong())
+                val date = dateForWeekday(
+                    weekStartFor(startDate, firstWeek),
+                    session.dayOfWeek,
+                )
                 val start = LocalDateTime.of(
                     date.year,
                     date.month,
@@ -85,7 +90,7 @@ object IcsExporter {
                 }
                 lines += property("DESCRIPTION", description(entry, session))
                 lines += "RRULE:FREQ=WEEKLY;INTERVAL=${if (session.parity == 0) 1 else 2};" +
-                    "COUNT=${activeWeeks.size};WKST=MO"
+                    "COUNT=${activeWeeks.size};WKST=$weekStartCode"
                 lines += "X-FALLASLEEP-START-WEEK:${session.startWeek}"
                 lines += "X-FALLASLEEP-END-WEEK:${session.endWeek}"
                 lines += "X-FALLASLEEP-PARITY:${session.parity}"

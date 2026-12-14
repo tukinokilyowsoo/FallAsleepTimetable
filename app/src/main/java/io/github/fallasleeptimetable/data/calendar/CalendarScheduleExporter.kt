@@ -9,6 +9,8 @@ import android.provider.CalendarContract
 import io.github.fallasleeptimetable.data.CourseWithSessions
 import io.github.fallasleeptimetable.data.TermEntity
 import io.github.fallasleeptimetable.data.TimeSlotEntity
+import io.github.fallasleeptimetable.domain.dateForWeekday
+import io.github.fallasleeptimetable.domain.weekStartFor
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -63,9 +65,7 @@ object CalendarScheduleExporter {
                 if (endSlot.endMinute <= startSlot.startMinute) return@forEach
 
                 val firstWeek = activeWeeks.first()
-                val date = startDate
-                    .plusWeeks((firstWeek - 1).toLong())
-                    .plusDays((day - 1).toLong())
+                val date = dateForWeekday(weekStartFor(startDate, firstWeek), day)
 
                 val startMillis = date
                     .atTime(startSlot.startMinute / 60, startSlot.startMinute % 60)

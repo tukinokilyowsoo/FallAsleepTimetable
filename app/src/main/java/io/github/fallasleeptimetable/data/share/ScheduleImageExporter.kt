@@ -9,7 +9,10 @@ import io.github.fallasleeptimetable.data.TermEntity
 import io.github.fallasleeptimetable.data.TimeSlotEntity
 import io.github.fallasleeptimetable.domain.VisibleSession
 import io.github.fallasleeptimetable.domain.assignLanes
+import io.github.fallasleeptimetable.domain.dateForWeekday
 import io.github.fallasleeptimetable.domain.visibleSessions
+import io.github.fallasleeptimetable.domain.weekDayOrder
+import io.github.fallasleeptimetable.domain.weekStartFor
 import java.io.ByteArrayOutputStream
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -40,16 +43,17 @@ object ScheduleImageExporter {
     ): ByteArray? {
         if (courses.none { it.sessions.isNotEmpty() }) return null
 
+        val startDate = LocalDate.ofEpochDay(term.startDateEpochDay)
         val weeks = if (options.allWeeks) {
             (1..term.totalWeeks.coerceAtLeast(1)).toList()
         } else {
             listOf(currentWeek.coerceIn(1, term.totalWeeks.coerceAtLeast(1)))
         }
-        val days = buildList {
-            addAll(1..5)
-            if (term.showSaturday) add(6)
-            if (term.showSunday) add(7)
-        }
+        val days = weekDayOrder(
+            weekStart = startDate,
+            showSaturday = term.showSaturday,
+            showSunday = term.showSunday,
+        )
 
         val dense = options.allWeeks && weeks.size * term.periodsPerDay > 320
         val unit = when {
@@ -86,7 +90,6 @@ object ScheduleImageExporter {
             canvas.drawColor(options.palette.background)
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             val palette = options.palette
-            val startDate = LocalDate.ofEpochDay(term.startDateEpochDay)
             val slotByPeriod = timeSlots.associateBy { it.period }
 
             drawTitle(
@@ -100,7 +103,7 @@ object ScheduleImageExporter {
                     "${term.name} · 共 ${term.totalWeeks} 周"
                 } else {
                     val week = weeks.first()
-                    val start = startDate.plusWeeks((week - 1).toLong())
+                    val start = weekStartFor(startDate, week)
                     "${term.name} · 第 $week 周 · " +
                         "${start.format(weekDateFormat)} – " +
                         "${start.plusDays(6).format(weekDateFormat)}"
@@ -112,7 +115,7 @@ object ScheduleImageExporter {
 
             var weekTop = titleHeight
             weeks.forEachIndexed { index, week ->
-                val weekStart = startDate.plusWeeks((week - 1).toLong())
+                val weekStart = weekStartFor(startDate, week)
                 drawWeek(
                     canvas = canvas,
                     paint = paint,
@@ -250,7 +253,7 @@ object ScheduleImageExporter {
             paint.typeface = Typeface.DEFAULT
             paint.textSize = dp(10f)
             paint.color = palette.onSurfaceVariant
-            val date = weekStart.plusDays((day - 1).toLong())
+            val date = dateForWeekday(weekStart, day)
             canvas.drawText(
                 date.format(weekDateFormat),
                 centerX,

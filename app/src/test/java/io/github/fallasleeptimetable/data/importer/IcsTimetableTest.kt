@@ -135,6 +135,76 @@ class IcsTimetableTest {
     }
 
     @Test
+    fun nonMondayTermStartKeepsActualDatesAndWeekdayOrderInIcs() {
+        val wednesdayTerm = term.copy(
+            startDateEpochDay = LocalDate.of(2026, 9, 2).toEpochDay(),
+        )
+        val course = CourseWithSessions(
+            course = CourseEntity(
+                id = 20,
+                timetableId = 1,
+                name = "货币和银行",
+                colorIndex = 0,
+            ),
+            sessions = listOf(
+                CourseSessionEntity(
+                    id = 200,
+                    courseId = 20,
+                    dayOfWeek = 3,
+                    startPeriod = 3,
+                    periodCount = 2,
+                    startWeek = 1,
+                    endWeek = 1,
+                    parity = 0,
+                ),
+                CourseSessionEntity(
+                    id = 201,
+                    courseId = 20,
+                    dayOfWeek = 1,
+                    startPeriod = 1,
+                    periodCount = 2,
+                    startWeek = 15,
+                    endWeek = 15,
+                    parity = 0,
+                ),
+                CourseSessionEntity(
+                    id = 202,
+                    courseId = 20,
+                    dayOfWeek = 3,
+                    startPeriod = 3,
+                    periodCount = 2,
+                    startWeek = 15,
+                    endWeek = 15,
+                    parity = 0,
+                ),
+            ),
+        )
+
+        val ics = IcsExporter.build(
+            term = wednesdayTerm,
+            timetableName = "我的课表",
+            courses = listOf(course),
+            timeSlots = slots,
+            now = Instant.parse("2026-12-14T04:00:00Z"),
+        )
+
+        // 第 1 周从周三 9/2 开始；第 15 周从周三 12/9 开始。
+        assertTrue(ics.contains("DTSTART:20260902T100000"))
+        assertTrue(ics.contains("DTSTART:20261209T100000"))
+        assertTrue(ics.contains("DTSTART:20261214T080000"))
+        assertTrue(ics.contains("DTEND:20261214T094000"))
+        assertTrue(ics.contains("WKST=WE"))
+
+        val imported = IcsImporter.parse(ics, wednesdayTerm, slots)
+        val sessions = imported.courses.single().sessions
+        assertEquals(3, sessions.size)
+        val week15Monday = sessions.first { it.dayOfWeek == 1 }
+        assertEquals(15, week15Monday.startWeek)
+        assertEquals(1, week15Monday.startPeriod)
+        assertEquals(1, sessions.count { it.startWeek == 15 && it.dayOfWeek == 3 })
+    }
+
+    @Test
     fun importsThirdPartyWeeklyEvent() {
         val ics = """
             BEGIN:VCALENDAR

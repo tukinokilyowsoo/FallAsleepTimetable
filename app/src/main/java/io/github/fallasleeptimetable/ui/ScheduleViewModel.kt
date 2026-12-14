@@ -17,6 +17,7 @@ import io.github.fallasleeptimetable.data.importer.TimetableExporter
 import io.github.fallasleeptimetable.domain.CourseDraft
 import io.github.fallasleeptimetable.domain.sessionActiveInWeek
 import io.github.fallasleeptimetable.domain.weekNumberFor
+import io.github.fallasleeptimetable.domain.weekStartFor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import io.github.fallasleeptimetable.widget.WidgetUpdater
@@ -354,7 +355,7 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
             currentWeek = week,
             actualWeek = actualWeek,
             isCurrentWeek = week == actualWeek,
-            weekStart = start.plusWeeks((week - 1).toLong()),
+            weekStart = weekStartFor(start, week),
             todayDayOfWeek = today.dayOfWeek.value,
         )
     }

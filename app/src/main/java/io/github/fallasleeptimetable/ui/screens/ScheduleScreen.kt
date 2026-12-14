@@ -113,7 +113,10 @@ import io.github.fallasleeptimetable.data.TermEntity
 import io.github.fallasleeptimetable.domain.CourseDraft
 import io.github.fallasleeptimetable.domain.VisibleSession
 import io.github.fallasleeptimetable.domain.assignLanes
+import io.github.fallasleeptimetable.domain.dateForWeekday
 import io.github.fallasleeptimetable.domain.visibleSessions
+import io.github.fallasleeptimetable.domain.weekDayOrder
+import io.github.fallasleeptimetable.domain.weekStartFor
 import io.github.fallasleeptimetable.ui.ScheduleUiState
 import io.github.fallasleeptimetable.ui.dayLabel
 import io.github.fallasleeptimetable.ui.dayShortLabel
@@ -404,7 +407,7 @@ private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
     return copy(
         currentWeek = week,
         isCurrentWeek = week == actualWeek,
-        weekStart = start.plusWeeks((week - 1).toLong()),
+        weekStart = weekStartFor(start, week),
     )
 }
 
@@ -423,12 +426,12 @@ private fun WeekBoard(
 ) {
     val term = state.term ?: return
     val weekStart = state.weekStart
-    val days = remember(term.showSaturday, term.showSunday) {
-        buildList {
-            addAll(1..5)
-            if (term.showSaturday) add(6)
-            if (term.showSunday) add(7)
-        }
+    val days = remember(term.startDateEpochDay, term.showSaturday, term.showSunday) {
+        weekDayOrder(
+            weekStart = LocalDate.ofEpochDay(term.startDateEpochDay),
+            showSaturday = term.showSaturday,
+            showSunday = term.showSunday,
+        )
     }
 
     Surface(
@@ -502,7 +505,7 @@ private fun WeekBoard(
                             days.forEach { day ->
                                 DayHeader(
                                     day = day,
-                                    date = weekStart?.plusDays((day - 1).toLong()),
+                                    date = weekStart?.let { dateForWeekday(it, day) },
                                     isToday = day == state.todayDayOfWeek && state.isCurrentWeek,
                                     modifier = Modifier.width(dayWidth).fillMaxHeight(),
                                 )

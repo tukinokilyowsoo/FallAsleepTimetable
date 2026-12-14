@@ -32,9 +32,42 @@ data class VisibleSession(
     val colorIndex: Int,
 )
 
+/**
+ * 第 1 周从开学日期当天开始，不假设开学日期一定是周一。
+ * 一个教学周固定为 7 天：周三开学时，每周就是周三至下周二。
+ */
+fun weekStartFor(startDate: LocalDate, week: Int): LocalDate =
+    startDate.plusWeeks((week - 1).toLong())
+
 fun weekNumberFor(date: LocalDate, startDate: LocalDate): Int {
     val days = ChronoUnit.DAYS.between(startDate, date)
     return (Math.floorDiv(days, 7L) + 1).toInt()
+}
+
+/** 在 [weekStart] 所在的 7 天里，[dayOfWeek] 对应的日期偏移（0..6）。 */
+fun weekdayOffset(weekStart: LocalDate, dayOfWeek: Int): Int =
+    Math.floorMod(dayOfWeek - weekStart.dayOfWeek.value, 7)
+
+/** 在 [weekStart] 所在的周里，星期 [dayOfWeek] 的实际日期。 */
+fun dateForWeekday(weekStart: LocalDate, dayOfWeek: Int): LocalDate =
+    weekStart.plusDays(weekdayOffset(weekStart, dayOfWeek).toLong())
+
+/**
+ * 一周内星期的展示顺序：从 [weekStart] 的星期开始循环，再按设置过滤周六、周日。
+ * 开学日期不是周一时，表头列顺序也会跟着旋转，保证每一天的日期与星期对齐。
+ */
+fun weekDayOrder(
+    weekStart: LocalDate,
+    showSaturday: Boolean,
+    showSunday: Boolean,
+): List<Int> = buildList {
+    val first = weekStart.dayOfWeek.value
+    repeat(7) { offset ->
+        val day = Math.floorMod(first - 1 + offset, 7) + 1
+        if (day == 6 && !showSaturday) return@repeat
+        if (day == 7 && !showSunday) return@repeat
+        add(day)
+    }
 }
 
 fun sessionActiveInWeek(startWeek: Int, endWeek: Int, parity: Int, week: Int): Boolean {

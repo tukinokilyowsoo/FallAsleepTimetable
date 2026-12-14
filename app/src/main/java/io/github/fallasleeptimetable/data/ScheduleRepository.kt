@@ -6,9 +6,7 @@ import io.github.fallasleeptimetable.data.importer.ImportedTimetable
 import io.github.fallasleeptimetable.data.importer.TimetableFileImporter
 import io.github.fallasleeptimetable.domain.CourseDraft
 import kotlinx.coroutines.flow.Flow
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 
 data class ImportResult(
     val timetableId: Long,
@@ -36,8 +34,7 @@ class ScheduleRepository(private val db: AppDatabase) {
         if (termDao.count() > 0) return
         db.withTransaction {
             val today = LocalDate.now()
-            val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val start = if (debugSample) monday.minusWeeks(7) else monday
+            val start = if (debugSample) today.minusWeeks(7) else today
             val termId = termDao.insert(
                 TermEntity(
                     name = "本学期",
