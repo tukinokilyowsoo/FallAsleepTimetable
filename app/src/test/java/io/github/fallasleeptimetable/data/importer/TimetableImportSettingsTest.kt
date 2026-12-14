@@ -52,7 +52,7 @@ class TimetableImportSettingsTest {
 
     private fun exportedJson(): String = TimetableExporter.buildJson(
         term = term,
-        timetable = TimetableEntity(id = 1, termId = 1, name = "主课表"),
+        timetable = TimetableEntity(id = 1, termId = 1, name = "主课表", periodsPerDay = 4),
         courses = courses,
         timeSlots = slots,
     )
