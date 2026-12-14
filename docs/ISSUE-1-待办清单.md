@@ -39,15 +39,16 @@
 - **类型**：Bug
 - **作者答复**：“确实是可以复现的bug，下个版本将着重修复！！我这边会拿 WakeUp 导出的样本做对照排查。”
 - **背景**：反馈者使用 WakeUp 课程表导出的 ICS 导入，两次都出现缺课，暂不确定是 WakeUp 还是 FallAsleep 侧的问题。
+- **排查结论（2026-12-15）**：用 WakeUp 6.1.70 实际导出样本对照，34 个 VEVENT 全部可解析为 8 门课程 / 34 个上课安排 / 137 次实际上课，解析侧没有丢事件。看似“缺课”的根因是：WakeUp 的第 15 周是 12/14–12/20（第 1 周从 9/7 周一开始），而 FallAsleep 当时把 9/2 开学日期本身当作第 1 周起点，导致周三至周五课程整体错后一周，当前周视图里看不到预期课程。
 - **落地子项**：
-  - [ ] 获取 WakeUp 导出的问题 ICS 样本（脱敏），确认可稳定复现
-  - [ ] 对照源课表定位缺失环节：解析、周次/单双周合并、往返导出
-  - [ ] 修复并补充 JUnit 回归样例（涉及 `IcsTimetableTest`）
-  - [ ] 回归测试：ICS 导入 → 导出 → 再导入，课程数量与关键字段一致
+  - [x] 获取 WakeUp 导出的问题 ICS 样本（脱敏为 `app/src/test/resources/wakeup-2026.ics`），对照源课表
+  - [x] 对照源课表定位缺失环节：事件、周次/单双周合并、往返导出均未丢；根因是“开学日期”与“每周起始日”被混用
+  - [x] 修复并补充 JUnit 回归样例：新增可配置“每周从周几开始”（默认周一，旧数据迁移为周一）；`IcsTimetable` 忽略 `VALARM` 内部属性避免覆盖事件描述；新增 `WakeUpIcsImportTest`、`ScheduleModelsTest`
+  - [x] 回归测试：WakeUp 样本 ICS 导入 → 导出 → 再导入，8 门课程 / 34 个安排一致；`testDebugUnitTest` 全量 45 项通过
   - [ ] 发布后在 issue #1 同步修复结果
 - **验收**：问题样本导入后不再缺课；导入导出往返不丢课；`testDebugUnitTest` 通过。
 - **临时处理**：修复发布前，按作者答复请反馈者手动补课。
-- **相关位置**：`data/importer/IcsTimetable.kt`、`data/importer/TimetableImportExport.kt`、`app/src/test/.../IcsTimetableTest.kt`
+- **相关位置**：`data/importer/IcsTimetable.kt`、`data/importer/TimetableImportExport.kt`、`domain/ScheduleModels.kt`、`data/Entities.kt`、`data/AppDatabase.kt`、`app/src/test/.../WakeUpIcsImportTest.kt`
 
 ### T2 · 横滑切换周课表
 
