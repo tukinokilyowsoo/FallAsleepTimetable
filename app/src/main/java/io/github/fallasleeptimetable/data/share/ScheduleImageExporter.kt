@@ -50,7 +50,7 @@ object ScheduleImageExporter {
             listOf(currentWeek.coerceIn(1, term.totalWeeks.coerceAtLeast(1)))
         }
         val days = weekDayOrder(
-            weekStart = startDate,
+            weekStart = weekStartFor(startDate, 1, term.weekStartDay),
             showSaturday = term.showSaturday,
             showSunday = term.showSunday,
         )
@@ -103,7 +103,7 @@ object ScheduleImageExporter {
                     "${term.name} · 共 ${term.totalWeeks} 周"
                 } else {
                     val week = weeks.first()
-                    val start = weekStartFor(startDate, week)
+                    val start = weekStartFor(startDate, week, term.weekStartDay)
                     "${term.name} · 第 $week 周 · " +
                         "${start.format(weekDateFormat)} – " +
                         "${start.plusDays(6).format(weekDateFormat)}"
@@ -115,7 +115,7 @@ object ScheduleImageExporter {
 
             var weekTop = titleHeight
             weeks.forEachIndexed { index, week ->
-                val weekStart = weekStartFor(startDate, week)
+                val weekStart = weekStartFor(startDate, week, term.weekStartDay)
                 drawWeek(
                     canvas = canvas,
                     paint = paint,

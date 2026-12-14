@@ -17,6 +17,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -40,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.fallasleeptimetable.data.TermEntity
+import io.github.fallasleeptimetable.domain.firstWeekStart
+import io.github.fallasleeptimetable.ui.dayLabel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -59,6 +63,10 @@ fun TermSettingsDialog(
     var totalWeeks by rememberSaveable { mutableStateOf(term.totalWeeks) }
     var showSaturday by rememberSaveable { mutableStateOf(term.showSaturday) }
     var showSunday by rememberSaveable { mutableStateOf(term.showSunday) }
+    var weekStartDay by rememberSaveable {
+        mutableStateOf(term.weekStartDay.coerceIn(1, 7))
+    }
+    var showWeekStartDayMenu by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
     Dialog(
@@ -108,6 +116,41 @@ fun TermSettingsDialog(
                         TextButton(onClick = { showDatePicker = true }) { Text("选择") }
                     }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("每周从周几开始", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                text = "第 1 周从 ${
+                                    firstWeekStart(startDate, weekStartDay).format(termDateFormat)
+                                } 开始",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Box {
+                            TextButton(onClick = { showWeekStartDayMenu = true }) {
+                                Text(dayLabel(weekStartDay))
+                            }
+                            DropdownMenu(
+                                expanded = showWeekStartDayMenu,
+                                onDismissRequest = { showWeekStartDayMenu = false },
+                            ) {
+                                (1..7).forEach { day ->
+                                    DropdownMenuItem(
+                                        text = { Text(dayLabel(day)) },
+                                        onClick = {
+                                            weekStartDay = day
+                                            showWeekStartDayMenu = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     HorizontalDivider()
 
                     TermStepper(
@@ -149,6 +192,7 @@ fun TermSettingsDialog(
                                         totalWeeks = totalWeeks,
                                         showSaturday = showSaturday,
                                         showSunday = showSunday,
+                                        weekStartDay = weekStartDay.coerceIn(1, 7),
                                     ),
                                 )
                             },

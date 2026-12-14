@@ -102,6 +102,7 @@ import io.github.fallasleeptimetable.data.calendar.CalendarScheduleExporter
 import io.github.fallasleeptimetable.data.diagnostics.ImportLog
 import io.github.fallasleeptimetable.data.TimetableEntity
 import io.github.fallasleeptimetable.ui.ScheduleUiState
+import io.github.fallasleeptimetable.ui.dayLabel
 import io.github.fallasleeptimetable.ui.theme.DEFAULT_THEME_SEED
 import io.github.fallasleeptimetable.ui.theme.ThemeMode
 import io.github.fallasleeptimetable.ui.theme.androidThemePalettes
@@ -499,7 +500,9 @@ fun SettingsScreen(
                         } else {
                             val start = LocalDate.ofEpochDay(term.startDateEpochDay)
                             Text(
-                                "开学 ${start.format(settingsDateFormat)} · 共 ${term.totalWeeks} 周 · " +
+                                "开学 ${start.format(settingsDateFormat)} · " +
+                                    "每周从${dayLabel(term.weekStartDay)}开始 · " +
+                                    "共 ${term.totalWeeks} 周 · " +
                                     "当前课表每天 ${state.periodsPerDay} 节",
                             )
                         }

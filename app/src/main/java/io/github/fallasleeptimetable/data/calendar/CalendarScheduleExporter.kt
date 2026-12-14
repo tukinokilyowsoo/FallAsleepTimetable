@@ -65,7 +65,10 @@ object CalendarScheduleExporter {
                 if (endSlot.endMinute <= startSlot.startMinute) return@forEach
 
                 val firstWeek = activeWeeks.first()
-                val date = dateForWeekday(weekStartFor(startDate, firstWeek), day)
+                val date = dateForWeekday(
+                    weekStartFor(startDate, firstWeek, term.weekStartDay),
+                    day,
+                )
 
                 val startMillis = date
                     .atTime(startSlot.startMinute / 60, startSlot.startMinute % 60)

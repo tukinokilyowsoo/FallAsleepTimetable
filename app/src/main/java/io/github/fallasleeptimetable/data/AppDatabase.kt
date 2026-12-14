@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CourseSessionEntity::class,
         TimeSlotEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -70,6 +70,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v3：学期增加“每周从周几开始”，旧数据默认周一。 */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `term` ADD COLUMN `weekStartDay` " +
+                        "INTEGER NOT NULL DEFAULT 1",
+                )
+            }
+        }
+
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -77,7 +87,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "fallasleep.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

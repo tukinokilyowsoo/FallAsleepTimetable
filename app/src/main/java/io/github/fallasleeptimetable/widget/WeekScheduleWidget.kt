@@ -30,6 +30,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.fallasleeptimetable.domain.weekDayOrder
+import io.github.fallasleeptimetable.domain.weekStartFor
 import java.time.LocalDate
 
 class WeekScheduleWidget : GlanceAppWidget() {
@@ -84,7 +85,11 @@ private fun WeekScheduleContent(
             val week = actualWeek
             val sessions = data.sessionsForWeek(week)
             val days = weekDayOrder(
-                weekStart = LocalDate.ofEpochDay(data.term.startDateEpochDay),
+                weekStart = weekStartFor(
+                    startDate = LocalDate.ofEpochDay(data.term.startDateEpochDay),
+                    week = 1,
+                    weekStartDay = data.term.weekStartDay,
+                ),
                 showSaturday = data.term.showSaturday,
                 showSunday = data.term.showSunday,
             )

@@ -138,6 +138,7 @@ class IcsTimetableTest {
     fun nonMondayTermStartKeepsActualDatesAndWeekdayOrderInIcs() {
         val wednesdayTerm = term.copy(
             startDateEpochDay = LocalDate.of(2026, 9, 2).toEpochDay(),
+            weekStartDay = 3,
         )
         val course = CourseWithSessions(
             course = CourseEntity(
@@ -308,5 +309,34 @@ class IcsTimetableTest {
         assertEquals("有效课程", course.name)
         assertFalse(course.sessions.any { it.dayOfWeek == 6 })
         assertEquals(3, course.sessions.single().dayOfWeek)
+    }
+
+    @Test
+    fun alarmDescriptionDoesNotOverwriteEventDescription() {
+        val ics = """
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            BEGIN:VEVENT
+            SUMMARY:测试课程
+            DTSTART;TZID=Asia/Shanghai:20260907T080000
+            DTEND;TZID=Asia/Shanghai:20260907T094000
+            DESCRIPTION:教师：事件教师\n第1-2节
+            BEGIN:VALARM
+            ACTION:DISPLAY
+            TRIGGER;RELATED=START:-PT20M
+            DESCRIPTION:教师：闹钟教师
+            END:VALARM
+            END:VEVENT
+            END:VCALENDAR
+        """.trimIndent()
+
+        val parsed = IcsImporter.parse(
+            ics,
+            term,
+            slots,
+            systemZone = java.time.ZoneId.of("Asia/Shanghai"),
+        )
+
+        assertEquals("事件教师", parsed.courses.single().teacher)
     }
 }

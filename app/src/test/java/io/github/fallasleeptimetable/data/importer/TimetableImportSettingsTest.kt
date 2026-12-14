@@ -22,6 +22,7 @@ class TimetableImportSettingsTest {
         periodsPerDay = 4,
         showSaturday = true,
         showSunday = false,
+        weekStartDay = 3,
     )
 
     private val slots = listOf(
@@ -66,6 +67,7 @@ class TimetableImportSettingsTest {
         assertEquals(4, parsed.term?.periodsPerDay)
         assertEquals(true, parsed.term?.showSaturday)
         assertEquals(false, parsed.term?.showSunday)
+        assertEquals(3, parsed.term?.weekStartDay)
 
         assertEquals(4, parsed.timeSlots?.size)
         val first = parsed.timeSlots!!.first()
@@ -80,6 +82,7 @@ class TimetableImportSettingsTest {
 
         assertTrue(summary != null && summary.hasSettings)
         assertEquals(term.startDateEpochDay, summary?.startDateEpochDay)
+        assertEquals(3, summary?.weekStartDay)
         assertEquals(4, summary?.periodsPerDay)
         assertEquals(4, summary?.timeSlotCount)
     }

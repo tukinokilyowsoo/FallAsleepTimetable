@@ -54,7 +54,11 @@ data class WidgetData(
     }
 
     fun actualWeek(today: LocalDate): Int =
-        weekNumberFor(today, LocalDate.ofEpochDay(term.startDateEpochDay))
+        weekNumberFor(
+            today,
+            LocalDate.ofEpochDay(term.startDateEpochDay),
+            term.weekStartDay,
+        )
 }
 
 object WidgetDataLoader {

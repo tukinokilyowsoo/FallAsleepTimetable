@@ -341,7 +341,8 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
         val term = requireNotNull(baseState.term)
         val start = LocalDate.ofEpochDay(term.startDateEpochDay)
         val today = LocalDate.now()
-        val actualWeek = weekNumberFor(today, start).coerceIn(1, term.totalWeeks)
+        val actualWeek = weekNumberFor(today, start, term.weekStartDay)
+            .coerceIn(1, term.totalWeeks)
         val week = (override ?: actualWeek).coerceIn(1, term.totalWeeks)
         return ScheduleUiState(
             ready = true,
@@ -355,7 +356,7 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
             currentWeek = week,
             actualWeek = actualWeek,
             isCurrentWeek = week == actualWeek,
-            weekStart = weekStartFor(start, week),
+            weekStart = weekStartFor(start, week, term.weekStartDay),
             todayDayOfWeek = today.dayOfWeek.value,
         )
     }

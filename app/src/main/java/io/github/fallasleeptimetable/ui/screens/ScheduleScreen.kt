@@ -403,11 +403,12 @@ private fun AnimatedContentTransitionScope<Int>.slideWholeWeek(): ContentTransfo
 }
 
 private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
-    val start = term?.let { LocalDate.ofEpochDay(it.startDateEpochDay) } ?: return this
+    val term = term ?: return this
+    val start = LocalDate.ofEpochDay(term.startDateEpochDay)
     return copy(
         currentWeek = week,
         isCurrentWeek = week == actualWeek,
-        weekStart = weekStartFor(start, week),
+        weekStart = weekStartFor(start, week, term.weekStartDay),
     )
 }
 
@@ -426,9 +427,18 @@ private fun WeekBoard(
 ) {
     val term = state.term ?: return
     val weekStart = state.weekStart
-    val days = remember(term.startDateEpochDay, term.showSaturday, term.showSunday) {
+    val days = remember(
+        term.startDateEpochDay,
+        term.weekStartDay,
+        term.showSaturday,
+        term.showSunday,
+    ) {
         weekDayOrder(
-            weekStart = LocalDate.ofEpochDay(term.startDateEpochDay),
+            weekStart = weekStartFor(
+                startDate = LocalDate.ofEpochDay(term.startDateEpochDay),
+                week = 1,
+                weekStartDay = term.weekStartDay,
+            ),
             showSaturday = term.showSaturday,
             showSunday = term.showSunday,
         )

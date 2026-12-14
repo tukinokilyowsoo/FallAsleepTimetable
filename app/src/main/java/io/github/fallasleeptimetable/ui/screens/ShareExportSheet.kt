@@ -48,6 +48,7 @@ import io.github.fallasleeptimetable.data.share.ScheduleImageExporter
 import io.github.fallasleeptimetable.data.share.ShareLauncher
 import io.github.fallasleeptimetable.ui.ScheduleUiState
 import io.github.fallasleeptimetable.ui.ScheduleViewModel
+import io.github.fallasleeptimetable.ui.dayLabel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -268,6 +269,7 @@ fun ShareExportSheet(
             summary.startDateEpochDay?.let {
                 add("开学日期 ${java.time.LocalDate.ofEpochDay(it)}")
             }
+            summary.weekStartDay?.let { add("每周从${dayLabel(it)}开始") }
             summary.totalWeeks?.let { add("共 $it 周") }
             summary.periodsPerDay?.let { add("每天 $it 节") }
             if (summary.timeSlotCount > 0) {

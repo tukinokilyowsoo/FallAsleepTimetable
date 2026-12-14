@@ -23,6 +23,7 @@ data class ImportedTerm(
     val periodsPerDay: Int? = null,
     val showSaturday: Boolean? = null,
     val showSunday: Boolean? = null,
+    val weekStartDay: Int? = null,
 )
 
 data class ImportedTimeSlot(
@@ -38,12 +39,13 @@ data class ImportSettingsSummary(
     val periodsPerDay: Int? = null,
     val showSaturday: Boolean? = null,
     val showSunday: Boolean? = null,
+    val weekStartDay: Int? = null,
     val timeSlotCount: Int = 0,
 ) {
     val hasSettings: Boolean
         get() = startDateEpochDay != null || totalWeeks != null ||
             periodsPerDay != null || showSaturday != null ||
-            showSunday != null || timeSlotCount > 0
+            showSunday != null || weekStartDay != null || timeSlotCount > 0
 }
 
 data class ImportedCourse(
@@ -86,6 +88,7 @@ object TimetableExporter {
                 put("periodsPerDay", timetable.periodsPerDay)
                 put("showSaturday", term.showSaturday)
                 put("showSunday", term.showSunday)
+                put("weekStartDay", term.weekStartDay)
             },
         )
         root.put("timetable", JSONObject().put("name", timetable.name))
@@ -205,6 +208,7 @@ object TimetableImporter {
                 periodsPerDay = term.optIntOrNull("periodsPerDay"),
                 showSaturday = term.optBooleanOrNull("showSaturday"),
                 showSunday = term.optBooleanOrNull("showSunday"),
+                weekStartDay = term.optIntOrNull("weekStartDay"),
             )
         }
 
@@ -244,6 +248,7 @@ object TimetableImporter {
             periodsPerDay = term?.periodsPerDay,
             showSaturday = term?.showSaturday,
             showSunday = term?.showSunday,
+            weekStartDay = term?.weekStartDay,
             timeSlotCount = parsed.timeSlots?.size ?: 0,
         )
         return summary.takeIf { it.hasSettings }
@@ -251,7 +256,8 @@ object TimetableImporter {
 
     private fun ImportedTerm.hasAnyValue(): Boolean =
         startDateEpochDay != null || totalWeeks != null ||
-            periodsPerDay != null || showSaturday != null || showSunday != null
+            periodsPerDay != null || showSaturday != null ||
+            showSunday != null || weekStartDay != null
 
     /**
      * 旧版 WakeUp 课程表的 .wakeup_schedule：5 行 JSON，依次是

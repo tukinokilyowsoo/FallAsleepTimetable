@@ -35,8 +35,9 @@ object IcsExporter {
         now: Instant = Instant.now(),
     ): String {
         val startDate = LocalDate.ofEpochDay(term.startDateEpochDay)
-        // RRULE 的周起始跟随开学日期的星期；MO/TU/WE/TH/FR/SA/SU。
-        val weekStartCode = startDate.dayOfWeek.name.take(2)
+        // RRULE 的周起始跟随“每周起始日”；MO/TU/WE/TH/FR/SA/SU。
+        val weekStartCode = weekStartFor(startDate, 1, term.weekStartDay)
+            .dayOfWeek.name.take(2)
         val slotByPeriod = timeSlots.associateBy { it.period }
         val stamp = now.atZone(ZoneOffset.UTC).format(stampFormatter)
 
@@ -61,7 +62,7 @@ object IcsExporter {
 
                 val firstWeek = activeWeeks.first()
                 val date = dateForWeekday(
-                    weekStartFor(startDate, firstWeek),
+                    weekStartFor(startDate, firstWeek, term.weekStartDay),
                     session.dayOfWeek,
                 )
                 val start = LocalDateTime.of(
@@ -217,6 +218,7 @@ object IcsImporter {
         val events = mutableListOf<VEvent>()
         var current: MutableMap<String, String>? = null
         var currentParams: MutableMap<String, Map<String, String>>? = null
+        var inAlarm = false
 
         unfolded.lineSequence().forEach { rawLine ->
             val line = rawLine.trimEnd()
@@ -224,6 +226,7 @@ object IcsImporter {
                 line.equals("BEGIN:VEVENT", ignoreCase = true) -> {
                     current = linkedMapOf()
                     currentParams = linkedMapOf()
+                    inAlarm = false
                 }
 
                 line.equals("END:VEVENT", ignoreCase = true) -> {
@@ -233,9 +236,18 @@ object IcsImporter {
                     }
                     current = null
                     currentParams = null
+                    inAlarm = false
                 }
 
-                current != null -> {
+                line.equals("BEGIN:VALARM", ignoreCase = true) -> {
+                    inAlarm = true
+                }
+
+                line.equals("END:VALARM", ignoreCase = true) -> {
+                    inAlarm = false
+                }
+
+                current != null && !inAlarm -> {
                     val (head, value) = splitProperty(line) ?: return@forEach
                     val (name, params) = splitPropertyHead(head)
                     current!![name] = value
@@ -243,6 +255,9 @@ object IcsImporter {
                         currentParams?.put(name, params)
                     }
                 }
+
+                // VALARM 内部的 DESCRIPTION / TRIGGER 等不能覆盖 VEVENT 自身的属性。
+                current != null -> return@forEach
 
                 else -> {
                     val (head, value) = splitProperty(line) ?: return@forEach
@@ -271,7 +286,7 @@ object IcsImporter {
             val start = parseDateTime(startRaw, event.params["DTSTART"].orEmpty(), systemZone)
                 ?: return@forEach
             val startDate = start.toLocalDate()
-            val startWeek = weekNumberFor(startDate, termStart)
+            val startWeek = weekNumberFor(startDate, termStart, term.weekStartDay)
             if (startWeek !in 1..term.totalWeeks) return@forEach
 
             val startSlot = closestSlot(
@@ -316,7 +331,8 @@ object IcsImporter {
                     actualStartWeek + (recurrence.count - 1) * recurrence.interval
 
                 recurrence.until != null ->
-                    weekNumberFor(recurrence.until, termStart).coerceAtLeast(actualStartWeek)
+                    weekNumberFor(recurrence.until, termStart, term.weekStartDay)
+                        .coerceAtLeast(actualStartWeek)
 
                 recurrence.interval > 0 && recurrence.hasRule -> term.totalWeeks
                 else -> actualStartWeek

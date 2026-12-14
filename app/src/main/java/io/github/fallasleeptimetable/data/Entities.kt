@@ -19,6 +19,13 @@ data class TermEntity(
     val periodsPerDay: Int = 12,
     val showSaturday: Boolean = true,
     val showSunday: Boolean = false,
+    /**
+     * 每周从周几开始：1=周一 … 7=周日。
+     * 第 1 周从开学日期当天或之后第一个该星期开始；与“开学日期”本身分开配置，
+     * 以同时兼容周一开学、非周一开学，以及“报到日在周中、第 1 周从下周一开始”的学校。
+     */
+    @ColumnInfo(defaultValue = "1")
+    val weekStartDay: Int = 1,
 )
 
 @Entity(
