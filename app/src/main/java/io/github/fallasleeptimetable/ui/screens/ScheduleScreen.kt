@@ -729,7 +729,7 @@ private fun TimeColumn(
                                     softWrap = false,
                                 )
                                 Text(
-                                    text = "–${formatMinutes(slot.endMinute)}",
+                                    text = formatMinutes(slot.endMinute),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
