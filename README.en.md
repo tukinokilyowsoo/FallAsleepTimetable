@@ -43,7 +43,6 @@ So here it is: a completely offline, featherweight, ad-free, absolutely free, lo
 - Time column: each period shows both start and end times (toggle in Settings → Appearance), so the overview has everything without opening Today.
 - Class times are stored per timetable: each timetable gets its own period count and start/end times, with a one-tap "apply to all timetables" option.
 - Today page: a timeline of today's classes; finished classes fade out.
-- Fullscreen timetable: hide system bars and UI chrome, let the grid take over.
 - Course detail sheet and helpful empty states.
 
 ### Import
@@ -82,7 +81,7 @@ Settings → Data:
 
 - Tablet week switch: the timetable and Today panel slide and fade independently.
 - Predictive back: Today / Settings slide away to reveal the timetable underneath.
-- Fullscreen zoom, the FAB's plus rotating into an X, a haptic tick when switching weeks.
+- The FAB's plus rotating into an X, a haptic tick when switching weeks.
 
 ### Other
 

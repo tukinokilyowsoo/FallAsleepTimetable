@@ -2,7 +2,6 @@ package io.github.fallasleeptimetable.ui
 
 import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -53,7 +52,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,11 +66,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -128,7 +122,7 @@ fun FallAsleepApp(
     val message by scheduleViewModel.message.collectAsStateWithLifecycle()
 
     var destination by rememberSaveable { mutableStateOf(AppDestination.Schedule) }
-    // 动画结束后落定的目标页；今日 <-> 设置切换时据此隐藏下层课表，减少一层全屏绘制。
+    // 动画结束后落定的目标页；今日 <-> 设置切换时据此隐藏下层课表，减少一层整页绘制。
     var settledDestination by remember { mutableStateOf(AppDestination.Schedule) }
     LaunchedEffect(destination) {
         if (destination != settledDestination) {
@@ -143,7 +137,6 @@ fun FallAsleepApp(
     var eduMessage by remember { mutableStateOf<String?>(null) }
     var showEduUrlDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    var fullscreen by rememberSaveable { mutableStateOf(false) }
     // 课表页向下滚动时收起底部导航，向上滚或换周/换页时恢复。
     var bottomBarVisible by remember { mutableStateOf(true) }
     var backProgress by remember { mutableFloatStateOf(0f) }
@@ -164,10 +157,10 @@ fun FallAsleepApp(
         }
     }
 
-    // 预测式返回：全屏时退出全屏；在「今日/设置」时回到「课表」。
+    // 预测式返回：在「今日/设置」时回到「课表」。
     // 手势过程中按进度位移、淡出当前页面，取消则自动回弹。
     PredictiveBackHandler(
-        enabled = fullscreen || destination != AppDestination.Schedule,
+        enabled = destination != AppDestination.Schedule,
     ) { progress ->
         var completed = false
         try {
@@ -175,11 +168,7 @@ fun FallAsleepApp(
                 backProgress = event.progress
             }
             completed = true
-            if (fullscreen) {
-                fullscreen = false
-            } else {
-                destination = AppDestination.Schedule
-            }
+            destination = AppDestination.Schedule
         } finally {
             // 取消时立即回弹；完成时保留当前进度，让上层按滑开位置淡出，
             // 避免复位瞬间把页面弹回盖住课表造成闪烁。
@@ -189,46 +178,16 @@ fun FallAsleepApp(
         }
     }
 
-    // 退出动画结束后再把预测进度归零（包括全屏返回后 destination 不变的情况）。
-    LaunchedEffect(destination, fullscreen) {
-        if (!fullscreen && destination == AppDestination.Schedule && backProgress > 0f) {
+    // 退出动画结束后再把预测进度归零。
+    LaunchedEffect(destination) {
+        if (destination == AppDestination.Schedule && backProgress > 0f) {
             delay(240)
             backProgress = 0f
         }
     }
 
-    LaunchedEffect(destination, fullscreen, state.currentWeek, state.selectedTimetable?.id) {
+    LaunchedEffect(destination, state.currentWeek, state.selectedTimetable?.id) {
         bottomBarVisible = true
-    }
-
-    val view = LocalView.current
-    DisposableEffect(fullscreen) {
-        val controller = view.context.findActivity()?.window?.let { window ->
-            WindowCompat.getInsetsController(window, view)
-        }
-        if (controller != null) {
-            if (fullscreen) {
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-            } else {
-                controller.systemBarsBehavior =
-                    WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-                controller.show(WindowInsetsCompat.Type.systemBars())
-            }
-        }
-        onDispose { /* 系统栏的真正恢复交给下面的 DisposableEffect(view) */ }
-    }
-
-    // 只有离开本组合时才恢复全部系统栏；切换全屏/开关时不要在 onDispose
-    // 里先 show 一遍，否则退出全屏会闪一下状态栏。
-    DisposableEffect(view) {
-        val controller = view.context.findActivity()?.window?.let { window ->
-            WindowCompat.getInsetsController(window, view)
-        }
-        onDispose {
-            controller?.show(WindowInsetsCompat.Type.systemBars())
-        }
     }
 
     val context = LocalContext.current
@@ -337,8 +296,6 @@ fun FallAsleepApp(
                         onDynamicColorChange = onDynamicColorChange,
                         customColorArgb = customColorArgb,
                         onCustomColorPicked = onCustomColorPicked,
-                        fullscreen = fullscreen,
-                        onToggleFullscreen = { fullscreen = !fullscreen },
                         onEditRequest = { editorRequest = it },
                         onCreateTimetableRequest = { showCreateTimetable = true },
                         message = message,
@@ -358,7 +315,7 @@ fun FallAsleepApp(
                     )
                 }
                 AnimatedVisibility(
-                    visible = !fullscreen && bottomBarVisible,
+                    visible = bottomBarVisible,
                     enter = slideInVertically(initialOffsetY = { it }) +
                         expandVertically(expandFrom = Alignment.Bottom),
                     exit = slideOutVertically(targetOffsetY = { it }) +
@@ -378,28 +335,26 @@ fun FallAsleepApp(
             }
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
-                if (!fullscreen) {
-                    Surface(
-                        modifier = Modifier
-                            .width(80.dp)
-                            .fillMaxHeight(),
-                        color = MaterialTheme.colorScheme.surface,
+                Surface(
+                    modifier = Modifier
+                        .width(80.dp)
+                        .fillMaxHeight(),
+                    color = MaterialTheme.colorScheme.surface,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxHeight(),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Spacer(modifier = Modifier.weight(1f))
-                            AppDestination.entries.forEach { item ->
-                                NavigationRailItem(
-                                    selected = destination == item,
-                                    onClick = { destination = item },
-                                    icon = { Icon(item.icon, contentDescription = null) },
-                                    label = { Text(stringResource(item.labelRes)) },
-                                )
-                            }
-                            Spacer(modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.weight(1f))
+                        AppDestination.entries.forEach { item ->
+                            NavigationRailItem(
+                                selected = destination == item,
+                                onClick = { destination = item },
+                                icon = { Icon(item.icon, contentDescription = null) },
+                                label = { Text(stringResource(item.labelRes)) },
+                            )
                         }
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
 
@@ -412,8 +367,6 @@ fun FallAsleepApp(
                         onDynamicColorChange = onDynamicColorChange,
                         customColorArgb = customColorArgb,
                         onCustomColorPicked = onCustomColorPicked,
-                        fullscreen = fullscreen,
-                        onToggleFullscreen = { fullscreen = !fullscreen },
                         onEditRequest = { editorRequest = it },
                         onCreateTimetableRequest = { showCreateTimetable = true },
                         message = message,
@@ -435,7 +388,7 @@ fun FallAsleepApp(
             }
         }
 
-        if (!fullscreen && destination == AppDestination.Schedule &&
+        if (destination == AppDestination.Schedule &&
             state.selectedTimetable != null
         ) {
             if (fabExpanded) {
@@ -498,7 +451,6 @@ fun FallAsleepApp(
                     start = 16.dp,
                     end = 16.dp,
                     bottom = when {
-                        fullscreen -> 16.dp
                         destination == AppDestination.Schedule && compact -> 168.dp
                         destination == AppDestination.Schedule -> 88.dp
                         compact -> 88.dp
@@ -692,7 +644,6 @@ fun FallAsleepApp(
         )
     }
 }
-
 @Composable
 private fun AppContent(
     destination: AppDestination,
@@ -702,8 +653,6 @@ private fun AppContent(
     onDynamicColorChange: (Boolean) -> Unit,
     customColorArgb: Long?,
     onCustomColorPicked: (Long) -> Unit,
-    fullscreen: Boolean,
-    onToggleFullscreen: () -> Unit,
     onEditRequest: (EditorRequest) -> Unit,
     onCreateTimetableRequest: () -> Unit,
     message: String?,
@@ -726,8 +675,6 @@ private fun AppContent(
             onNextWeek = viewModel::nextWeek,
             onJumpToCurrentWeek = viewModel::jumpToCurrentWeek,
             onJumpToWeek = viewModel::jumpToWeek,
-            fullscreen = fullscreen,
-            onToggleFullscreen = onToggleFullscreen,
             showEndTime = showEndTime,
             onDeleteCourse = viewModel::deleteCourse,
             onEditRequest = onEditRequest,
@@ -739,7 +686,7 @@ private fun AppContent(
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 课表垫在最下层；预测式返回和从课表进入子页时需要绘制，
-        // 今日 <-> 设置互切时子页完全盖住课表，跳过绘制以减少一层全屏内容。
+        // 今日 <-> 设置互切时子页完全盖住课表，跳过绘制以减少一层整页内容。
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -809,11 +756,4 @@ private fun AppContent(
             }
         }
     }
-
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

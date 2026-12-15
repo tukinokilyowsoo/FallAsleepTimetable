@@ -73,7 +73,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -105,7 +104,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -123,13 +121,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import io.github.fallasleeptimetable.R
 import io.github.fallasleeptimetable.data.TermEntity
 import io.github.fallasleeptimetable.domain.CourseDraft
 import io.github.fallasleeptimetable.domain.VisibleSession
@@ -152,11 +148,12 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val weekDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
-private val timeColumnWidth = 48.dp
-private val timeColumnWidthWithoutEndTime = 38.dp
-private val compactTimeColumnWidth = 42.dp
-private val compactTimeColumnWidthWithoutEndTime = 32.dp
+private val timeColumnWidth = 50.dp
+private val timeColumnWidthWithoutEndTime = 40.dp
+private val compactTimeColumnWidth = 44.dp
+private val compactTimeColumnWidthWithoutEndTime = 36.dp
 private val scheduleTopBarHeight = 64.dp
+private val scheduleCardInset = 10.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,8 +163,6 @@ fun ScheduleScreen(
     onNextWeek: () -> Unit,
     onJumpToCurrentWeek: () -> Unit,
     onJumpToWeek: (Int) -> Unit = {},
-    fullscreen: Boolean,
-    onToggleFullscreen: () -> Unit,
     showEndTime: Boolean = true,
     onDeleteCourse: (Long) -> Unit,
     onEditRequest: (EditorRequest) -> Unit,
@@ -185,18 +180,11 @@ fun ScheduleScreen(
     var snapJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val topBarHeightPx = with(density) { scheduleTopBarHeight.toPx() }
+    val collapseHeightPx = with(density) {
+        (scheduleTopBarHeight + scheduleCardInset).toPx()
+    }
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val fullscreenZoom = remember(fullscreen) {
-        Animatable(if (fullscreen) 0.94f else 1f)
-    }
-    LaunchedEffect(fullscreenZoom) {
-        fullscreenZoom.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(280, easing = FastOutSlowInEasing),
-        )
-    }
-    LaunchedEffect(state.currentWeek, state.selectedTimetable?.id, fullscreen) {
+    LaunchedEffect(state.currentWeek, state.selectedTimetable?.id) {
         snapJob?.cancel()
         snapJob = null
         dragInProgress = false
@@ -213,7 +201,7 @@ fun ScheduleScreen(
         onNextWeek()
     }
     val currentOnScheduleScroll by rememberUpdatedState(onScheduleScroll)
-    val scheduleScrollConnection = remember(topBarHeightPx) {
+    val scheduleScrollConnection = remember(collapseHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(
                 available: Offset,
@@ -223,10 +211,10 @@ fun ScheduleScreen(
                 if (available.y < 0f) {
                     // 先把整张课表卡片推上去盖住标题栏，推满后才允许课表内容滚动。
                     if (dragInProgress && collapseProgress < 1f) {
-                        val remaining = (1f - collapseProgress) * topBarHeightPx
+                        val remaining = (1f - collapseProgress) * collapseHeightPx
                         val consume = maxOf(available.y, -remaining)
                         collapseProgress = (
-                            collapseProgress - consume / topBarHeightPx
+                            collapseProgress - consume / collapseHeightPx
                             ).coerceIn(0f, 1f)
                         return Offset(0f, consume)
                     }
@@ -246,10 +234,10 @@ fun ScheduleScreen(
             ): Offset {
                 // 课表已经到顶时，继续下拉就先把卡片放下来露出标题栏。
                 if (available.y > 0f && dragInProgress && collapseProgress > 0f) {
-                    val remaining = collapseProgress * topBarHeightPx
+                    val remaining = collapseProgress * collapseHeightPx
                     val consume = minOf(available.y, remaining)
                     collapseProgress = (
-                        collapseProgress - consume / topBarHeightPx
+                        collapseProgress - consume / collapseHeightPx
                         ).coerceIn(0f, 1f)
                     return Offset(0f, consume)
                 }
@@ -267,15 +255,14 @@ fun ScheduleScreen(
         }
     }
 
-    val topGap = if (fullscreen) {
-        12.dp
-    } else {
-        statusBarHeight + scheduleTopBarHeight * (1f - collapseProgress)
-    }
+    val cardInset = scheduleCardInset * (1f - collapseProgress)
+    val topGap = statusBarHeight +
+        (scheduleTopBarHeight + scheduleCardInset) * (1f - collapseProgress)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .nestedScroll(scheduleScrollConnection)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -309,32 +296,24 @@ fun ScheduleScreen(
                 }
             },
     ) {
-        if (!fullscreen) {
-            TopAppBar(
-                title = { Text(state.selectedTimetable?.name ?: "课表") },
-                actions = {
-                    IconButton(onClick = onShareClick) {
-                        Icon(
-                            Icons.Filled.Share,
-                            contentDescription = "分享与导出",
-                        )
-                    }
-                },
-            )
-        }
+        TopAppBar(
+            title = { Text(state.selectedTimetable?.name ?: "课表") },
+            actions = {
+                IconButton(onClick = onShareClick) {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = "分享与导出",
+                    )
+                }
+            },
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (fullscreen) {
-                        Modifier
-                    } else {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                        )
-                    },
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                 )
-                .padding(top = topGap),
+                .padding(top = topGap, start = cardInset, end = cardInset, bottom = cardInset),
         ) {
             when {
                 !state.ready -> {
@@ -349,17 +328,10 @@ fun ScheduleScreen(
                 }
 
                 else -> {
-                    BoxWithConstraints(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                scaleX = fullscreenZoom.value
-                                scaleY = fullscreenZoom.value
-                            },
-                    ) {
-                        // 课表页改为通栏，平板双栏仍保留原来的外侧留白。
+                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                        // 平板双栏保留原来的外侧留白；卡片自身四边留出 10dp，滑满后收掉。
                         val expanded = maxWidth - 32.dp >= 840.dp
-                        if (expanded && !fullscreen) {
+                        if (expanded) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -368,12 +340,10 @@ fun ScheduleScreen(
                             ) {
                                 WeekBoardPanel(
                                     state = state,
-                                    fullscreen = false,
                                     onPrevWeek = prevWeekWithHaptic,
                                     onNextWeek = nextWeekWithHaptic,
                                     onJumpToCurrentWeek = onJumpToCurrentWeek,
                                     onOpenWeekPicker = { showWeekPicker = true },
-                                    onToggleFullscreen = onToggleFullscreen,
                                     modifier = Modifier.weight(2f).fillMaxHeight(),
                                 ) {
                                     AnimatedContent(
@@ -431,12 +401,10 @@ fun ScheduleScreen(
                         } else {
                             WeekBoardPanel(
                                 state = state,
-                                fullscreen = fullscreen,
                                 onPrevWeek = prevWeekWithHaptic,
                                 onNextWeek = nextWeekWithHaptic,
                                 onJumpToCurrentWeek = onJumpToCurrentWeek,
                                 onOpenWeekPicker = { showWeekPicker = true },
-                                onToggleFullscreen = onToggleFullscreen,
                                 modifier = Modifier.fillMaxSize(),
                             ) {
                                 AnimatedContent(
@@ -584,12 +552,10 @@ private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
 @Composable
 private fun WeekBoardPanel(
     state: ScheduleUiState,
-    fullscreen: Boolean,
     onPrevWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToCurrentWeek: () -> Unit,
     onOpenWeekPicker: () -> Unit,
-    onToggleFullscreen: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -601,12 +567,10 @@ private fun WeekBoardPanel(
         Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             WeekBoardHeader(
                 state = state,
-                fullscreen = fullscreen,
                 onPrevWeek = onPrevWeek,
                 onNextWeek = onNextWeek,
                 onJumpToCurrentWeek = onJumpToCurrentWeek,
                 onOpenWeekPicker = onOpenWeekPicker,
-                onToggleFullscreen = onToggleFullscreen,
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -622,12 +586,10 @@ private fun WeekBoardPanel(
 @Composable
 private fun WeekBoardHeader(
     state: ScheduleUiState,
-    fullscreen: Boolean,
     onPrevWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToCurrentWeek: () -> Unit,
     onOpenWeekPicker: () -> Unit,
-    onToggleFullscreen: () -> Unit,
 ) {
     val weekStart = state.weekStart
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -659,18 +621,6 @@ private fun WeekBoardHeader(
         }
         if (!state.isCurrentWeek) {
             TextButton(onClick = onJumpToCurrentWeek) { Text("本周") }
-        }
-        FilledTonalIconButton(onClick = onToggleFullscreen) {
-            Icon(
-                painter = painterResource(
-                    if (fullscreen) {
-                        R.drawable.ic_fullscreen_exit
-                    } else {
-                        R.drawable.ic_fullscreen
-                    },
-                ),
-                contentDescription = if (fullscreen) "退出全屏" else "全屏",
-            )
         }
         Spacer(modifier = Modifier.width(4.dp))
         IconButton(onClick = onPrevWeek) {
@@ -733,7 +683,7 @@ private fun WeekBoard(
             .coerceIn(48.dp, 72.dp)
         val availableDayWidth = (maxWidth - timeWidth) / days.size
         val dayWidth = if (compact) {
-            maxOf(availableDayWidth, 64.dp)
+            maxOf(availableDayWidth, 60.dp)
         } else {
             availableDayWidth
         }
@@ -859,13 +809,13 @@ private fun TimeColumn(
                 Text(
                     text = period.toString(),
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontSize = 32.sp,
-                        lineHeight = 32.sp,
+                        fontSize = 28.sp,
+                        lineHeight = 28.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (slot == null) 0.45f else 0.3f,
+                        alpha = if (slot == null) 0.55f else 0.4f,
                     ),
                     maxLines = 1,
                     softWrap = false,

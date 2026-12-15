@@ -1,6 +1,6 @@
 package io.github.fallasleeptimetable.ui.screens
 
-/** 卡片盖住标题栏超过这个比例后松手，就自动吸附到全屏。 */
+/** 卡片上移超过顶部空余的这个比例后松手，就自动吸附到铺满屏幕。 */
 internal const val HEADER_SNAP_THRESHOLD = 0.6f
 
 internal fun headerSnapTarget(progress: Float): Float =
