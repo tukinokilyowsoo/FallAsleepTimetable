@@ -41,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
@@ -276,6 +277,8 @@ fun FallAsleepApp(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxWidth < 600.dp
+        val scheduleCardVisible = destination == AppDestination.Schedule &&
+            state.ready && state.selectedTimetable != null
         val fabBottomPadding by animateDpAsState(
             targetValue = when {
                 !compact -> 16.dp
@@ -321,7 +324,18 @@ fun FallAsleepApp(
                     exit = slideOutVertically(targetOffsetY = { it }) +
                         shrinkVertically(shrinkTowards = Alignment.Bottom),
                 ) {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor = if (scheduleCardVisible) {
+                            MaterialTheme.colorScheme.surfaceContainerLow
+                        } else {
+                            NavigationBarDefaults.containerColor
+                        },
+                        tonalElevation = if (scheduleCardVisible) {
+                            0.dp
+                        } else {
+                            NavigationBarDefaults.Elevation
+                        },
+                    ) {
                         AppDestination.entries.forEach { item ->
                             NavigationBarItem(
                                 selected = destination == item,
