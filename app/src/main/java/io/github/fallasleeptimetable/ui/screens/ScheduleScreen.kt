@@ -119,6 +119,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -126,6 +127,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.fallasleeptimetable.R
 import io.github.fallasleeptimetable.data.TermEntity
@@ -150,8 +152,10 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val weekDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
-private val timeColumnWidth = 60.dp
-private val timeColumnWidthWithoutEndTime = 48.dp
+private val timeColumnWidth = 48.dp
+private val timeColumnWidthWithoutEndTime = 38.dp
+private val compactTimeColumnWidth = 42.dp
+private val compactTimeColumnWidthWithoutEndTime = 32.dp
 private val scheduleTopBarHeight = 64.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -709,10 +713,11 @@ private fun WeekBoard(
 
     BoxWithConstraints(modifier = modifier) {
         val compact = maxWidth < 600.dp
-        val timeWidth = if (showEndTime) {
-            if (compact) 56.dp else timeColumnWidth
-        } else {
-            if (compact) 40.dp else timeColumnWidthWithoutEndTime
+        val timeWidth = when {
+            compact && showEndTime -> compactTimeColumnWidth
+            compact -> compactTimeColumnWidthWithoutEndTime
+            showEndTime -> timeColumnWidth
+            else -> timeColumnWidthWithoutEndTime
         }
         val horizontalState = rememberScrollState()
         val verticalState = rememberScrollState()
@@ -835,58 +840,54 @@ private fun TimeColumn(
     width: Dp,
     showEndTime: Boolean,
 ) {
+    val timeStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 10.sp,
+        lineHeight = 12.sp,
+        letterSpacing = 0.sp,
+    )
     Column(modifier = Modifier.width(width).fillMaxHeight()) {
         repeat(periods) { index ->
             val period = index + 1
             val slot = slots.firstOrNull { it.period == period }
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(rowHeight),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                contentAlignment = Alignment.Center,
             ) {
-                if (showEndTime) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = period.toString(),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                        if (slot != null) {
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = formatMinutes(slot.startMinute),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Text(
-                                    text = formatMinutes(slot.endMinute),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    // 关闭下课时间时恢复原布局，时间栏收窄，给课程列留更多空间。
-                    Text(
-                        text = period.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                    if (slot != null) {
+                // 节次作为底层水印，时间叠在上面，省掉单独一节序号列。
+                Text(
+                    text = period.toString(),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 32.sp,
+                        lineHeight = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.sp,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                        alpha = if (slot == null) 0.45f else 0.3f,
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                if (slot != null) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = formatMinutes(slot.startMinute),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = timeStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false,
                         )
+                        if (showEndTime) {
+                            Text(
+                                text = formatMinutes(slot.endMinute),
+                                style = timeStyle,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                 }
             }
