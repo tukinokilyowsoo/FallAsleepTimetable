@@ -45,7 +45,7 @@
   - [x] 对照源课表定位缺失环节：事件、周次/单双周合并、往返导出均未丢；根因是“开学日期”与“每周起始日”被混用
   - [x] 修复并补充 JUnit 回归样例：新增可配置“每周从周几开始”（默认周一，旧数据迁移为周一）；`IcsTimetable` 忽略 `VALARM` 内部属性避免覆盖事件描述；新增 `WakeUpIcsImportTest`、`ScheduleModelsTest`
   - [x] 回归测试：WakeUp 样本 ICS 导入 → 导出 → 再导入，8 门课程 / 34 个安排一致；`testDebugUnitTest` 全量 45 项通过
-  - [ ] 发布后在 issue #1 同步修复结果
+  - [x] 发布后在 issue #1 同步修复结果：[v1.2.3 发布评论](https://github.com/tukinokilyowsoo/FallAsleepTimetable/issues/1#issuecomment-7726522550)
 - **验收**：问题样本导入后不再缺课；导入导出往返不丢课；`testDebugUnitTest` 通过。
 - **临时处理**：修复发布前，按作者答复请反馈者手动补课。
 - **相关位置**：`data/importer/IcsTimetable.kt`、`data/importer/TimetableImportExport.kt`、`domain/ScheduleModels.kt`、`data/Entities.kt`、`data/AppDatabase.kt`、`app/src/test/.../WakeUpIcsImportTest.kt`
