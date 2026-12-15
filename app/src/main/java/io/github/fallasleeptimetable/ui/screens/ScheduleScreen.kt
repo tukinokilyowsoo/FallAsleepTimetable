@@ -92,6 +92,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,6 +102,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -152,6 +156,7 @@ fun ScheduleScreen(
     onEditRequest: (EditorRequest) -> Unit,
     onCreateTimetableRequest: () -> Unit,
     onShareClick: () -> Unit,
+    onScheduleScroll: (scrollingDown: Boolean) -> Unit = {},
 ) {
     val term = state.term
     var detailSession by remember { mutableStateOf<VisibleSession?>(null) }
@@ -174,8 +179,26 @@ fun ScheduleScreen(
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onNextWeek()
     }
+    val currentOnScheduleScroll by rememberUpdatedState(onScheduleScroll)
+    val scheduleScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // 负值是手指上推、课表向下滚动。
+                if (available.y < 0f) {
+                    currentOnScheduleScroll(true)
+                } else if (available.y > 0f) {
+                    currentOnScheduleScroll(false)
+                }
+                return Offset.Zero
+            }
+        }
+    }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(scheduleScrollConnection),
         topBar = {
             if (!fullscreen) {
                 TopAppBar(
@@ -203,8 +226,7 @@ fun ScheduleScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(top = if (fullscreen) 12.dp else 0.dp)
-                .padding(horizontal = 16.dp),
+                .padding(top = if (fullscreen) 12.dp else 0.dp),
         ) {
             when {
                 !state.ready -> {
@@ -227,12 +249,13 @@ fun ScheduleScreen(
                                 scaleY = fullscreenZoom.value
                             },
                     ) {
-                        val expanded = maxWidth >= 840.dp
+                        // 课表页改为通栏，平板双栏仍保留原来的外侧留白。
+                        val expanded = maxWidth - 32.dp >= 840.dp
                         if (expanded && !fullscreen) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(vertical = 8.dp),
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
                                 WeekBoardPanel(
@@ -305,7 +328,7 @@ fun ScheduleScreen(
                                 onJumpToCurrentWeek = onJumpToCurrentWeek,
                                 onOpenWeekPicker = { showWeekPicker = true },
                                 onToggleFullscreen = onToggleFullscreen,
-                                modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+                                modifier = Modifier.fillMaxSize(),
                             ) {
                                 AnimatedContent(
                                     targetState = state.currentWeek,
@@ -465,7 +488,7 @@ private fun WeekBoardPanel(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             WeekBoardHeader(
                 state = state,
                 fullscreen = fullscreen,
@@ -476,7 +499,7 @@ private fun WeekBoardPanel(
                 onToggleFullscreen = onToggleFullscreen,
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // 周标题和按钮留在动画外层，连点时按钮不会被过渡动画带着跑。
             Box(modifier = Modifier.fillMaxWidth().weight(1f)) {

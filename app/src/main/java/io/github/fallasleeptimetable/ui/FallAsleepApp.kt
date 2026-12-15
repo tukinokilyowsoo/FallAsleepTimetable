@@ -6,9 +6,15 @@ import android.content.ContextWrapper
 import android.content.Intent
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -138,6 +144,8 @@ fun FallAsleepApp(
     var showEduUrlDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
+    // 课表页向下滚动时收起底部导航，向上滚或换周/换页时恢复。
+    var bottomBarVisible by remember { mutableStateOf(true) }
     var backProgress by remember { mutableFloatStateOf(0f) }
     var showShareSheet by remember { mutableStateOf(false) }
     var shareMessage by remember { mutableStateOf<String?>(null) }
@@ -187,6 +195,10 @@ fun FallAsleepApp(
             delay(240)
             backProgress = 0f
         }
+    }
+
+    LaunchedEffect(destination, fullscreen, state.currentWeek, state.selectedTimetable?.id) {
+        bottomBarVisible = true
     }
 
     val view = LocalView.current
@@ -305,6 +317,14 @@ fun FallAsleepApp(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxWidth < 600.dp
+        val fabBottomPadding by animateDpAsState(
+            targetValue = when {
+                !compact -> 16.dp
+                bottomBarVisible -> 96.dp
+                else -> 16.dp
+            },
+            label = "fabBottomPadding",
+        )
 
         if (compact) {
             Column(modifier = Modifier.fillMaxSize()) {
@@ -332,9 +352,18 @@ fun FallAsleepApp(
                         onOpenSchedule = { destination = AppDestination.Schedule },
                         drawScheduleUnderlay = drawScheduleUnderlay,
                         backProgress = backProgress,
+                        onScheduleScroll = { scrollingDown ->
+                            bottomBarVisible = !scrollingDown
+                        },
                     )
                 }
-                if (!fullscreen) {
+                AnimatedVisibility(
+                    visible = !fullscreen && bottomBarVisible,
+                    enter = slideInVertically(initialOffsetY = { it }) +
+                        expandVertically(expandFrom = Alignment.Bottom),
+                    exit = slideOutVertically(targetOffsetY = { it }) +
+                        shrinkVertically(shrinkTowards = Alignment.Bottom),
+                ) {
                     NavigationBar {
                         AppDestination.entries.forEach { item ->
                             NavigationBarItem(
@@ -398,6 +427,9 @@ fun FallAsleepApp(
                         onOpenSchedule = { destination = AppDestination.Schedule },
                         drawScheduleUnderlay = drawScheduleUnderlay,
                         backProgress = backProgress,
+                        onScheduleScroll = { scrollingDown ->
+                            bottomBarVisible = !scrollingDown
+                        },
                     )
                 }
             }
@@ -453,7 +485,7 @@ fun FallAsleepApp(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .navigationBarsPadding()
-                    .padding(end = 16.dp, bottom = if (compact) 96.dp else 16.dp),
+                    .padding(end = 16.dp, bottom = fabBottomPadding),
             )
         }
 
@@ -685,6 +717,7 @@ private fun AppContent(
     onOpenSchedule: () -> Unit,
     drawScheduleUnderlay: Boolean,
     backProgress: Float,
+    onScheduleScroll: (Boolean) -> Unit,
 ) {
     val scheduleContent: @Composable () -> Unit = {
         ScheduleScreen(
@@ -700,6 +733,7 @@ private fun AppContent(
             onEditRequest = onEditRequest,
             onCreateTimetableRequest = onCreateTimetableRequest,
             onShareClick = onShareClick,
+            onScheduleScroll = onScheduleScroll,
         )
     }
 
