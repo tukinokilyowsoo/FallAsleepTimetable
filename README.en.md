@@ -40,6 +40,7 @@ So here it is: a completely offline, featherweight, ad-free, absolutely free, lo
 - Multiple timetables: keep your main, lab and exam-prep schedules apart and switch whenever you like.
 - Weeks: jumps to the current week automatically, previous/next week, and "This week" to snap back.
 - Course cards: week range, odd/even weeks, back-to-back periods, color, teacher, room and notes.
+- Time column: each period shows both start and end times, so the overview has everything without opening Today.
 - Class times are stored per timetable: each timetable gets its own period count and start/end times, with a one-tap "apply to all timetables" option.
 - Today page: a timeline of today's classes; finished classes fade out.
 - Fullscreen timetable: hide system bars and UI chrome, let the grid take over.
