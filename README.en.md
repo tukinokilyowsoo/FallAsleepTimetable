@@ -38,7 +38,7 @@ So here it is: a completely offline, featherweight, ad-free, absolutely free, lo
 ### Timetable
 
 - Multiple timetables: keep your main, lab and exam-prep schedules apart and switch whenever you like.
-- Weeks: jumps to the current week automatically, previous/next week, and "This week" to snap back.
+- Weeks: jumps to the current week automatically, previous/next week, and "This week" to snap back; tap the week title to jump to any week.
 - Course cards: week range, odd/even weeks, back-to-back periods, color, teacher, room and notes.
 - Time column: each period shows both start and end times (toggle in Settings → Appearance), so the overview has everything without opening Today.
 - Class times are stored per timetable: each timetable gets its own period count and start/end times, with a one-tap "apply to all timetables" option.
