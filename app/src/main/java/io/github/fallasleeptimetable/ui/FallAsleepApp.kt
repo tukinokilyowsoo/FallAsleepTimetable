@@ -41,7 +41,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItem
@@ -324,35 +323,23 @@ fun FallAsleepApp(
                     exit = slideOutVertically(targetOffsetY = { it }) +
                         shrinkVertically(shrinkTowards = Alignment.Bottom),
                 ) {
-                    val scheduleAccent = destination == AppDestination.Schedule
-                    val navItemColors = if (scheduleAccent) {
-                        NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            indicatorColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
-                                alpha = 0.16f,
-                            ),
-                            unselectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
-                                alpha = 0.72f,
-                            ),
-                            unselectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
-                                alpha = 0.72f,
-                            ),
-                        )
-                    } else {
-                        NavigationBarItemDefaults.colors()
-                    }
+                    // 导航栏固定使用第三强调色，课表/今日/设置三个页面保持一致，避免抢走课表卡片的视觉中心。
+                    val navItemColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        selectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        indicatorColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                            alpha = 0.16f,
+                        ),
+                        unselectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                            alpha = 0.72f,
+                        ),
+                        unselectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                            alpha = 0.72f,
+                        ),
+                    )
                     NavigationBar(
-                        containerColor = if (scheduleAccent) {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        } else {
-                            NavigationBarDefaults.containerColor
-                        },
-                        tonalElevation = if (scheduleAccent) {
-                            0.dp
-                        } else {
-                            NavigationBarDefaults.Elevation
-                        },
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        tonalElevation = 0.dp,
                     ) {
                         AppDestination.entries.forEach { item ->
                             NavigationBarItem(
@@ -367,39 +354,26 @@ fun FallAsleepApp(
                 }
             }
         } else {
-            val railAccent = destination == AppDestination.Schedule
-            val railItemColors = if (railAccent) {
-                NavigationRailItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    indicatorColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
-                        alpha = 0.16f,
-                    ),
-                    unselectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
-                        alpha = 0.72f,
-                    ),
-                    unselectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
-                        alpha = 0.72f,
-                    ),
-                )
-            } else {
-                NavigationRailItemDefaults.colors()
-            }
+            val railItemColors = NavigationRailItemDefaults.colors(
+                selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                selectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                indicatorColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                    alpha = 0.16f,
+                ),
+                unselectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                    alpha = 0.72f,
+                ),
+                unselectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                    alpha = 0.72f,
+                ),
+            )
             Row(modifier = Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier
                         .width(80.dp)
                         .fillMaxHeight(),
-                    color = if (railAccent) {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    },
-                    contentColor = if (railAccent) {
-                        MaterialTheme.colorScheme.onTertiaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxHeight(),

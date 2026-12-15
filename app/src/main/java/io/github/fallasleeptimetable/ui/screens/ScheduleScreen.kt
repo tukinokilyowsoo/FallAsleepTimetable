@@ -157,6 +157,12 @@ private val compactTimeColumnWidthWithoutEndTime = 38.dp
 private val scheduleTopBarHeight = 64.dp
 private val scheduleCardShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
+/** 课表卡片用主强调色混合出的表面，既作为视觉中心又保证文字/课程块可读。 */
+private const val scheduleCardPrimaryTint = 0.5f
+
+/** 课表名所在的底层用更克制的第二强调色，避免抢走卡片的焦点。 */
+private const val scheduleTitleSecondaryTint = 0.68f
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleScreen(
@@ -260,7 +266,13 @@ fun ScheduleScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(
+                lerp(
+                    MaterialTheme.colorScheme.surfaceContainerLow,
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    scheduleTitleSecondaryTint,
+                ),
+            )
             .nestedScroll(scheduleScrollConnection)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -297,9 +309,13 @@ fun ScheduleScreen(
         TopAppBar(
             title = { Text(state.selectedTimetable?.name ?: "课表") },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                containerColor = lerp(
+                    MaterialTheme.colorScheme.surfaceContainerLow,
+                    MaterialTheme.colorScheme.secondaryContainer,
+                    scheduleTitleSecondaryTint,
+                ),
+                titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                actionIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
             actions = {
                 IconButton(onClick = onShareClick) {
@@ -565,11 +581,11 @@ private fun WeekBoardPanel(
     Surface(
         modifier = modifier,
         shape = scheduleCardShape,
-        // 三层强调色：课表名（primary）、课表卡片（secondary 混合，保证内容可读）、导航栏（tertiary）。
+        // 三层强调色：课表名（secondary，底层）、课表卡片（primary，视觉中心）、导航栏（tertiary，全局统一）。
         color = lerp(
             MaterialTheme.colorScheme.surfaceContainerLow,
-            MaterialTheme.colorScheme.secondaryContainer,
-            0.36f,
+            MaterialTheme.colorScheme.primaryContainer,
+            scheduleCardPrimaryTint,
         ),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
