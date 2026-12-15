@@ -692,6 +692,7 @@ private fun AppContent(
             onPrevWeek = viewModel::previousWeek,
             onNextWeek = viewModel::nextWeek,
             onJumpToCurrentWeek = viewModel::jumpToCurrentWeek,
+            onJumpToWeek = viewModel::jumpToWeek,
             fullscreen = fullscreen,
             onToggleFullscreen = onToggleFullscreen,
             showEndTime = showEndTime,

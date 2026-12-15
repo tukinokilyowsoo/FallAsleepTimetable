@@ -240,17 +240,37 @@ class ScheduleViewModel(application: Application) : AndroidViewModel(application
 
     fun previousWeek() {
         val state = uiState.value
-        weekOverride.value = (state.currentWeek - 1).coerceAtLeast(1)
+        val totalWeeks = state.term?.totalWeeks ?: return
+        goToWeek(currentWeekTarget(state, totalWeeks) - 1, state, totalWeeks)
     }
 
     fun nextWeek() {
         val state = uiState.value
-        val max = state.term?.totalWeeks ?: state.currentWeek
-        weekOverride.value = (state.currentWeek + 1).coerceAtMost(max)
+        val totalWeeks = state.term?.totalWeeks ?: return
+        goToWeek(currentWeekTarget(state, totalWeeks) + 1, state, totalWeeks)
     }
 
     fun jumpToCurrentWeek() {
         weekOverride.value = null
+    }
+
+    /** 跳转到指定周；按钮、周次选择器以及后续横滑手势都复用这一套周状态。 */
+    fun jumpToWeek(week: Int) {
+        val state = uiState.value
+        val totalWeeks = state.term?.totalWeeks ?: return
+        goToWeek(week, state, totalWeeks)
+    }
+
+    /**
+     * 连续点击时 [uiState] 可能还没跟上上一次设置，因此以同步的 [weekOverride] 作为最新目标；
+     * 回到当前周时清掉 override，让课表继续跟随真实周次。
+     */
+    private fun currentWeekTarget(state: ScheduleUiState, totalWeeks: Int): Int =
+        (weekOverride.value ?: state.actualWeek).coerceIn(1, totalWeeks)
+
+    private fun goToWeek(week: Int, state: ScheduleUiState, totalWeeks: Int) {
+        val target = week.coerceIn(1, totalWeeks)
+        weekOverride.value = target.takeUnless { it == state.actualWeek }
     }
 
     fun saveCourse(courseId: Long?, sessionId: Long?, draft: CourseDraft) {

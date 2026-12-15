@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -52,6 +55,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
@@ -63,6 +67,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -139,6 +144,7 @@ fun ScheduleScreen(
     onPrevWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToCurrentWeek: () -> Unit,
+    onJumpToWeek: (Int) -> Unit = {},
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
     showEndTime: Boolean = true,
@@ -149,6 +155,7 @@ fun ScheduleScreen(
 ) {
     val term = state.term
     var detailSession by remember { mutableStateOf<VisibleSession?>(null) }
+    var showWeekPicker by remember { mutableStateOf(false) }
     val fullscreenZoom = remember(fullscreen) {
         Animatable(if (fullscreen) 0.94f else 1f)
     }
@@ -228,42 +235,48 @@ fun ScheduleScreen(
                                     .padding(vertical = 8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                             ) {
-                                AnimatedContent(
-                                    targetState = state.currentWeek,
+                                WeekBoardPanel(
+                                    state = state,
+                                    fullscreen = false,
+                                    onPrevWeek = prevWeekWithHaptic,
+                                    onNextWeek = nextWeekWithHaptic,
+                                    onJumpToCurrentWeek = onJumpToCurrentWeek,
+                                    onOpenWeekPicker = { showWeekPicker = true },
+                                    onToggleFullscreen = onToggleFullscreen,
                                     modifier = Modifier.weight(2f).fillMaxHeight(),
-                                    transitionSpec = { slideWeekBoard() },
-                                    label = "weekBoardTransition",
-                                ) { animatedWeek ->
-                                    val animatedState = state.forWeek(animatedWeek)
-                                    val sessions = remember(animatedWeek, state.courses) {
-                                        visibleSessions(state.courses, animatedWeek)
-                                    }
-                                    WeekBoard(
-                                        state = animatedState,
-                                        sessions = sessions,
-                                        onPrevWeek = prevWeekWithHaptic,
-                                        onNextWeek = nextWeekWithHaptic,
-                                        onJumpToCurrentWeek = onJumpToCurrentWeek,
-                                        fullscreen = false,
-                                        onToggleFullscreen = onToggleFullscreen,
-                                        showEndTime = showEndTime,
-                                        onEmptyClick = { day, period ->
-                                            onEditRequest(
-                                                EditorRequest(
-                                                    dayOfWeek = day,
-                                                    startPeriod = period,
-                                                    periodCount = 2.coerceAtMost(
-                                                        state.periodsPerDay - period + 1,
-                                                    ),
-                                                    startWeek = 1,
-                                                    endWeek = term.totalWeeks,
-                                                    colorIndex = animatedState.courses.size % 6,
-                                                ),
-                                            )
-                                        },
-                                        onSessionClick = { detailSession = it },
+                                ) {
+                                    AnimatedContent(
+                                        targetState = state.currentWeek,
                                         modifier = Modifier.fillMaxSize(),
-                                    )
+                                        transitionSpec = { slideWeekBoard() },
+                                        label = "weekBoardTransition",
+                                    ) { animatedWeek ->
+                                        val animatedState = state.forWeek(animatedWeek)
+                                        val sessions = remember(animatedWeek, state.courses) {
+                                            visibleSessions(state.courses, animatedWeek)
+                                        }
+                                        WeekBoard(
+                                            state = animatedState,
+                                            sessions = sessions,
+                                            showEndTime = showEndTime,
+                                            onEmptyClick = { day, period ->
+                                                onEditRequest(
+                                                    EditorRequest(
+                                                        dayOfWeek = day,
+                                                        startPeriod = period,
+                                                        periodCount = 2.coerceAtMost(
+                                                            state.periodsPerDay - period + 1,
+                                                        ),
+                                                        startWeek = 1,
+                                                        endWeek = term.totalWeeks,
+                                                        colorIndex = animatedState.courses.size % 6,
+                                                    ),
+                                                )
+                                            },
+                                            onSessionClick = { detailSession = it },
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
                                 }
                                 AnimatedContent(
                                     targetState = state.currentWeek,
@@ -284,49 +297,68 @@ fun ScheduleScreen(
                                 }
                             }
                         } else {
-                            AnimatedContent(
-                                targetState = state.currentWeek,
-                                modifier = Modifier.fillMaxSize(),
-                                transitionSpec = { slideWholeWeek() },
-                                label = "weekTransition",
-                            ) { animatedWeek ->
-                                val animatedState = state.forWeek(animatedWeek)
-                                val sessions = remember(animatedWeek, state.courses) {
-                                    visibleSessions(state.courses, animatedWeek)
-                                }
-                                WeekBoard(
-                                    state = animatedState,
-                                    sessions = sessions,
-                                    onPrevWeek = prevWeekWithHaptic,
-                                    onNextWeek = nextWeekWithHaptic,
-                                    onJumpToCurrentWeek = onJumpToCurrentWeek,
-                                    fullscreen = fullscreen,
-                                    onToggleFullscreen = onToggleFullscreen,
-                                    showEndTime = showEndTime,
-                                    onEmptyClick = { day, period ->
-                                        onEditRequest(
-                                            EditorRequest(
-                                                dayOfWeek = day,
-                                                startPeriod = period,
-                                                periodCount = 2.coerceAtMost(
-                                                    state.periodsPerDay - period + 1,
+                            WeekBoardPanel(
+                                state = state,
+                                fullscreen = fullscreen,
+                                onPrevWeek = prevWeekWithHaptic,
+                                onNextWeek = nextWeekWithHaptic,
+                                onJumpToCurrentWeek = onJumpToCurrentWeek,
+                                onOpenWeekPicker = { showWeekPicker = true },
+                                onToggleFullscreen = onToggleFullscreen,
+                                modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+                            ) {
+                                AnimatedContent(
+                                    targetState = state.currentWeek,
+                                    modifier = Modifier.fillMaxSize(),
+                                    transitionSpec = { slideWholeWeek() },
+                                    label = "weekTransition",
+                                ) { animatedWeek ->
+                                    val animatedState = state.forWeek(animatedWeek)
+                                    val sessions = remember(animatedWeek, state.courses) {
+                                        visibleSessions(state.courses, animatedWeek)
+                                    }
+                                    WeekBoard(
+                                        state = animatedState,
+                                        sessions = sessions,
+                                        showEndTime = showEndTime,
+                                        onEmptyClick = { day, period ->
+                                            onEditRequest(
+                                                EditorRequest(
+                                                    dayOfWeek = day,
+                                                    startPeriod = period,
+                                                    periodCount = 2.coerceAtMost(
+                                                        state.periodsPerDay - period + 1,
+                                                    ),
+                                                    startWeek = 1,
+                                                    endWeek = term.totalWeeks,
+                                                    colorIndex = animatedState.courses.size % 6,
                                                 ),
-                                                startWeek = 1,
-                                                endWeek = term.totalWeeks,
-                                                colorIndex = animatedState.courses.size % 6,
-                                            ),
-                                        )
-                                    },
-                                    onSessionClick = { detailSession = it },
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(vertical = 8.dp),
-                                )
+                                            )
+                                        },
+                                        onSessionClick = { detailSession = it },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+
+    if (showWeekPicker) {
+        state.term?.let { term ->
+            WeekPickerDialog(
+                currentWeek = state.currentWeek,
+                actualWeek = state.actualWeek,
+                totalWeeks = term.totalWeeks,
+                onSelectWeek = { week ->
+                    onJumpToWeek(week)
+                    showWeekPicker = false
+                },
+                onDismiss = { showWeekPicker = false },
+            )
         }
     }
 
@@ -417,14 +449,110 @@ private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
 }
 
 @Composable
-private fun WeekBoard(
+private fun WeekBoardPanel(
     state: ScheduleUiState,
-    sessions: List<VisibleSession>,
+    fullscreen: Boolean,
     onPrevWeek: () -> Unit,
     onNextWeek: () -> Unit,
     onJumpToCurrentWeek: () -> Unit,
-    fullscreen: Boolean,
+    onOpenWeekPicker: () -> Unit,
     onToggleFullscreen: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            WeekBoardHeader(
+                state = state,
+                fullscreen = fullscreen,
+                onPrevWeek = onPrevWeek,
+                onNextWeek = onNextWeek,
+                onJumpToCurrentWeek = onJumpToCurrentWeek,
+                onOpenWeekPicker = onOpenWeekPicker,
+                onToggleFullscreen = onToggleFullscreen,
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 周标题和按钮留在动画外层，连点时按钮不会被过渡动画带着跑。
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeekBoardHeader(
+    state: ScheduleUiState,
+    fullscreen: Boolean,
+    onPrevWeek: () -> Unit,
+    onNextWeek: () -> Unit,
+    onJumpToCurrentWeek: () -> Unit,
+    onOpenWeekPicker: () -> Unit,
+    onToggleFullscreen: () -> Unit,
+) {
+    val weekStart = state.weekStart
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clickable(onClickLabel = "选择周次") { onOpenWeekPicker() }
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "第 ${state.currentWeek} 周，点击选择周次"
+                    },
+            ) {
+                Text("第 ${state.currentWeek} 周", style = MaterialTheme.typography.titleLarge)
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Text(
+                text = weekStart?.let { start ->
+                    val end = start.plusDays(6)
+                    "${start.format(weekDateFormat)} – ${end.format(weekDateFormat)}"
+                } ?: "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!state.isCurrentWeek) {
+            TextButton(onClick = onJumpToCurrentWeek) { Text("本周") }
+        }
+        FilledTonalIconButton(onClick = onToggleFullscreen) {
+            Icon(
+                painter = painterResource(
+                    if (fullscreen) {
+                        R.drawable.ic_fullscreen_exit
+                    } else {
+                        R.drawable.ic_fullscreen
+                    },
+                ),
+                contentDescription = if (fullscreen) "退出全屏" else "全屏",
+            )
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        IconButton(onClick = onPrevWeek) {
+            Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "上一周")
+        }
+        IconButton(onClick = onNextWeek) {
+            Icon(Icons.Filled.KeyboardArrowRight, contentDescription = "下一周")
+        }
+    }
+}
+
+@Composable
+private fun WeekBoard(
+    state: ScheduleUiState,
+    sessions: List<VisibleSession>,
     showEndTime: Boolean,
     onEmptyClick: (Int, Int) -> Unit,
     onSessionClick: (VisibleSession) -> Unit,
@@ -449,126 +577,80 @@ private fun WeekBoard(
         )
     }
 
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("第 ${state.currentWeek} 周", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        text = weekStart?.let { start ->
-                            val end = start.plusDays(6)
-                            "${start.format(weekDateFormat)} – ${end.format(weekDateFormat)}"
-                        } ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (!state.isCurrentWeek) {
-                    TextButton(onClick = onJumpToCurrentWeek) { Text("本周") }
-                }
-                FilledTonalIconButton(onClick = onToggleFullscreen) {
-                    Icon(
-                        painter = painterResource(
-                            if (fullscreen) {
-                                R.drawable.ic_fullscreen_exit
-                            } else {
-                                R.drawable.ic_fullscreen
-                            },
-                        ),
-                        contentDescription = if (fullscreen) "退出全屏" else "全屏",
-                    )
-                }
-                Spacer(modifier = Modifier.width(4.dp))
-                IconButton(onClick = onPrevWeek) {
-                    Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "上一周")
-                }
-                IconButton(onClick = onNextWeek) {
-                    Icon(Icons.Filled.KeyboardArrowRight, contentDescription = "下一周")
-                }
-            }
+    BoxWithConstraints(modifier = modifier) {
+        val compact = maxWidth < 600.dp
+        val timeWidth = if (showEndTime) {
+            if (compact) 56.dp else timeColumnWidth
+        } else {
+            if (compact) 40.dp else timeColumnWidthWithoutEndTime
+        }
+        val horizontalState = rememberScrollState()
+        val verticalState = rememberScrollState()
+        val headerHeight = 44.dp
+        val rowHeight = ((maxHeight - headerHeight) / state.periodsPerDay)
+            .coerceIn(48.dp, 72.dp)
+        val availableDayWidth = (maxWidth - timeWidth) / days.size
+        val dayWidth = if (compact) {
+            maxOf(availableDayWidth, 64.dp)
+        } else {
+            availableDayWidth
+        }
+        val contentWidth = timeWidth + dayWidth * days.size
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                val compact = maxWidth < 600.dp
-                val timeWidth = if (showEndTime) {
-                    if (compact) 56.dp else timeColumnWidth
-                } else {
-                    if (compact) 40.dp else timeColumnWidthWithoutEndTime
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .horizontalScroll(horizontalState),
+        ) {
+            Column(modifier = Modifier.width(contentWidth).fillMaxHeight()) {
+                Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
+                    Spacer(modifier = Modifier.width(timeWidth))
+                    days.forEach { day ->
+                        DayHeader(
+                            day = day,
+                            date = weekStart?.let { dateForWeekday(it, day) },
+                            isToday = day == state.todayDayOfWeek && state.isCurrentWeek,
+                            modifier = Modifier.width(dayWidth).fillMaxHeight(),
+                        )
+                    }
                 }
-                val horizontalState = rememberScrollState()
-                val verticalState = rememberScrollState()
-                val headerHeight = 44.dp
-                val rowHeight = ((maxHeight - headerHeight) / state.periodsPerDay)
-                    .coerceIn(48.dp, 72.dp)
-                val availableDayWidth = (maxWidth - timeWidth) / days.size
-                val dayWidth = if (compact) {
-                    maxOf(availableDayWidth, 64.dp)
-                } else {
-                    availableDayWidth
-                }
-                val contentWidth = timeWidth + dayWidth * days.size
 
-                Box(
+                Column(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .horizontalScroll(horizontalState),
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(verticalState),
                 ) {
-                    Column(modifier = Modifier.width(contentWidth).fillMaxHeight()) {
-                        Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
-                            Spacer(modifier = Modifier.width(timeWidth))
-                            days.forEach { day ->
-                                DayHeader(
-                                    day = day,
-                                    date = weekStart?.let { dateForWeekday(it, day) },
-                                    isToday = day == state.todayDayOfWeek && state.isCurrentWeek,
-                                    modifier = Modifier.width(dayWidth).fillMaxHeight(),
+                    Row(
+                        modifier = Modifier
+                            .width(contentWidth)
+                            .height(rowHeight * state.periodsPerDay),
+                    ) {
+                        TimeColumn(
+                            periods = state.periodsPerDay,
+                            rowHeight = rowHeight,
+                            slots = state.timeSlots,
+                            width = timeWidth,
+                            showEndTime = showEndTime,
+                        )
+                        days.forEach { day ->
+                            val daySessions = sessions
+                                .filter { it.dayOfWeek == day }
+                                .sortedWith(
+                                    compareBy({ it.startPeriod }, { it.sessionId }),
                                 )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .verticalScroll(verticalState),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .width(contentWidth)
-                                    .height(rowHeight * state.periodsPerDay),
-                            ) {
-                                TimeColumn(
-                                    periods = state.periodsPerDay,
-                                    rowHeight = rowHeight,
-                                    slots = state.timeSlots,
-                                    width = timeWidth,
-                                    showEndTime = showEndTime,
-                                )
-                                days.forEach { day ->
-                                    val daySessions = sessions
-                                        .filter { it.dayOfWeek == day }
-                                        .sortedWith(
-                                            compareBy({ it.startPeriod }, { it.sessionId }),
-                                        )
-                                    DayColumn(
-                                        day = day,
-                                        periods = state.periodsPerDay,
-                                        rowHeight = rowHeight,
-                                        sessions = daySessions,
-                                        isToday = day == state.todayDayOfWeek &&
-                                            state.isCurrentWeek,
-                                        compact = compact,
-                                        onEmptyClick = { period -> onEmptyClick(day, period) },
-                                        onSessionClick = onSessionClick,
-                                        modifier = Modifier.width(dayWidth).fillMaxHeight(),
-                                    )
-                                }
-                            }
+                            DayColumn(
+                                day = day,
+                                periods = state.periodsPerDay,
+                                rowHeight = rowHeight,
+                                sessions = daySessions,
+                                isToday = day == state.todayDayOfWeek &&
+                                    state.isCurrentWeek,
+                                compact = compact,
+                                onEmptyClick = { period -> onEmptyClick(day, period) },
+                                onSessionClick = onSessionClick,
+                                modifier = Modifier.width(dayWidth).fillMaxHeight(),
+                            )
                         }
                     }
                 }
@@ -970,6 +1052,66 @@ private fun NoTimetableState(
         )
         Button(onClick = onCreate) { Text("新建课表") }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WeekPickerDialog(
+    currentWeek: Int,
+    actualWeek: Int,
+    totalWeeks: Int,
+    onSelectWeek: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val weekCount = totalWeeks.coerceAtLeast(1)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("跳转到指定周") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = "当前第 $currentWeek 周，点击周次直接跳转",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    (1..weekCount).forEach { week ->
+                        FilterChip(
+                            selected = week == currentWeek,
+                            onClick = {
+                                onSelectWeek(week)
+                                onDismiss()
+                            },
+                            label = { Text(week.toString()) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onSelectWeek(actualWeek)
+                    onDismiss()
+                },
+                enabled = actualWeek != currentWeek,
+            ) {
+                Text("回到本周")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
