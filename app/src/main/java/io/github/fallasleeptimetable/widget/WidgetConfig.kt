@@ -8,6 +8,8 @@ data class WidgetConfig(
     val showTeacher: Boolean = true,
     val showRoom: Boolean = true,
     val showUpcomingDays: Boolean = true,
+    /** 周课表时间栏是否显示每节的上下课时间。 */
+    val showTimes: Boolean = true,
 )
 
 object WidgetConfigStore {
@@ -26,6 +28,7 @@ object WidgetConfigStore {
                 key(appWidgetId, "show_upcoming"),
                 true,
             ),
+            showTimes = prefs.getBoolean(key(appWidgetId, "show_times"), true),
         )
     }
 
@@ -36,6 +39,7 @@ object WidgetConfigStore {
             .putBoolean(key(appWidgetId, "show_teacher"), config.showTeacher)
             .putBoolean(key(appWidgetId, "show_room"), config.showRoom)
             .putBoolean(key(appWidgetId, "show_upcoming"), config.showUpcomingDays)
+            .putBoolean(key(appWidgetId, "show_times"), config.showTimes)
             .apply()
     }
 
@@ -45,6 +49,7 @@ object WidgetConfigStore {
         editor.remove(key(appWidgetId, "show_teacher"))
         editor.remove(key(appWidgetId, "show_room"))
         editor.remove(key(appWidgetId, "show_upcoming"))
+        editor.remove(key(appWidgetId, "show_times"))
         editor.apply()
     }
 }

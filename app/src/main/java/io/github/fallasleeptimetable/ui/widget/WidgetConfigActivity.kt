@@ -57,7 +57,8 @@ import kotlinx.coroutines.withContext
 /**
  * 桌面小组件添加/重新配置时打开的设置页。
  *
- * 配置按小组件实例保存：选择课表、是否显示教师/教室、今日组件是否显示后两天。
+ * 配置按小组件实例保存：选择课表、是否显示教师/教室、周课表是否显示上下课时间、
+ * 今日组件是否显示后两天。
  */
 open class WidgetConfigActivity : ComponentActivity() {
     protected open val widgetKind: String = WIDGET_KIND_TODAY
@@ -161,6 +162,7 @@ private fun WidgetConfigScreen(
 ) {
     val isToday = kind == WidgetConfigActivity.WIDGET_KIND_TODAY
     val isTimeline = kind == WidgetConfigActivity.WIDGET_KIND_TIMELINE
+    val isWeek = kind == WidgetConfigActivity.WIDGET_KIND_WEEK
     val showsTeacher = isToday || isTimeline
     var timetableId by remember {
         mutableStateOf(
@@ -170,6 +172,7 @@ private fun WidgetConfigScreen(
     var showTeacher by remember { mutableStateOf(initial.showTeacher) }
     var showRoom by remember { mutableStateOf(initial.showRoom) }
     var showUpcomingDays by remember { mutableStateOf(initial.showUpcomingDays) }
+    var showTimes by remember { mutableStateOf(initial.showTimes) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("小组件设置") }) },
@@ -249,6 +252,16 @@ private fun WidgetConfigScreen(
                         )
                     }
                 }
+                if (isWeek) {
+                    item {
+                        SwitchRow(
+                            label = "显示上下课时间",
+                            description = "周课表时间栏显示每节开始/结束时间",
+                            checked = showTimes,
+                            onCheckedChange = { showTimes = it },
+                        )
+                    }
+                }
                 if (isToday) {
                     item {
                         SwitchRow(
@@ -286,6 +299,7 @@ private fun WidgetConfigScreen(
                                 showTeacher = showTeacher,
                                 showRoom = showRoom,
                                 showUpcomingDays = showUpcomingDays,
+                                showTimes = showTimes,
                             ),
                         )
                     },

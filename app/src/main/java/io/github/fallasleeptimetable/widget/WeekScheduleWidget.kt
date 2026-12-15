@@ -15,6 +15,7 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
+import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -31,6 +32,7 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.fallasleeptimetable.domain.weekDayOrder
 import io.github.fallasleeptimetable.domain.weekStartFor
+import io.github.fallasleeptimetable.ui.formatMinutes
 import java.time.LocalDate
 
 class WeekScheduleWidget : GlanceAppWidget() {
@@ -94,6 +96,20 @@ private fun WeekScheduleContent(
                 showSunday = data.term.showSunday,
             )
 
+            val periods = data.timetable.periodsPerDay.coerceAtLeast(1)
+            val gridHeight = (height - 64.dp).coerceAtLeast(96.dp)
+            val unit = (gridHeight / periods).coerceIn(12.dp, 36.dp)
+            val periodSlots = data.timeSlots.associateBy { it.period }
+            val timeStyle = weekWidgetTimeColumnStyle(
+                showTimes = data.config.showTimes,
+                unitDp = unit.value,
+            )
+            val showTimes = timeStyle.showTimes
+            val twoLineTimes = timeStyle.twoLine
+            val timeColumnWidth = timeStyle.widthDp.dp
+            // Glance 的普通 Column 在部分启动器上超过 10 个子项会被截断，按 6 节一组拆开。
+            val periodChunks = (1..periods).chunked(6)
+
             Text(
                 text = "第 $week 周",
                 modifier = GlanceModifier.fillMaxWidth(),
@@ -107,7 +123,7 @@ private fun WeekScheduleContent(
             )
 
             Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
-                Spacer(modifier = GlanceModifier.width(26.dp))
+                Spacer(modifier = GlanceModifier.width(timeColumnWidth))
                 days.forEach { day ->
                     val isToday = week == actualWeek && day == today.dayOfWeek.value
                     Text(
@@ -126,23 +142,121 @@ private fun WeekScheduleContent(
                 }
             }
 
-            val periods = data.timetable.periodsPerDay.coerceAtLeast(1)
-            val gridHeight = (height - 64.dp).coerceAtLeast(96.dp)
-            val unit = (gridHeight / periods).coerceIn(12.dp, 36.dp)
-
             Row(modifier = GlanceModifier.fillMaxWidth()) {
-                Column(modifier = GlanceModifier.width(26.dp)) {
-                    repeat(periods) { index ->
-                        Text(
-                            text = "${index + 1}",
-                            modifier = GlanceModifier.height(unit),
-                            style = TextStyle(
-                                fontSize = 8.sp,
-                                color = ColorProvider(palette.secondaryText),
-                                textAlign = TextAlign.Center,
-                            ),
-                            maxLines = 1,
-                        )
+                when {
+                    !showTimes -> {
+                        Column(
+                            modifier = GlanceModifier
+                                .width(timeColumnWidth)
+                                .height(unit * periods),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            periodChunks.forEach { chunk ->
+                                Column(
+                                    modifier = GlanceModifier.height(unit * chunk.size),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    chunk.forEach { period ->
+                                        Text(
+                                            text = "$period",
+                                            modifier = GlanceModifier.height(unit),
+                                            style = TextStyle(
+                                                fontSize = 8.sp,
+                                                color = ColorProvider(palette.secondaryText),
+                                                textAlign = TextAlign.Center,
+                                            ),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    twoLineTimes -> {
+                        Column(
+                            modifier = GlanceModifier
+                                .width(timeColumnWidth)
+                                .height(unit * periods),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            periodChunks.forEach { chunk ->
+                                Column(
+                                    modifier = GlanceModifier.height(unit * chunk.size),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    chunk.forEach { period ->
+                                        val slot = periodSlots[period]
+                                        Column(
+                                            modifier = GlanceModifier.height(unit),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Text(
+                                                text = if (slot != null) {
+                                                    "$period ${formatMinutes(slot.startMinute)}"
+                                                } else {
+                                                    "$period"
+                                                },
+                                                style = TextStyle(
+                                                    fontSize = 7.sp,
+                                                    color = ColorProvider(palette.secondaryText),
+                                                    textAlign = TextAlign.Center,
+                                                ),
+                                                maxLines = 1,
+                                            )
+                                            if (slot != null) {
+                                                Text(
+                                                    text = "–${formatMinutes(slot.endMinute)}",
+                                                    style = TextStyle(
+                                                        fontSize = 7.sp,
+                                                        color = ColorProvider(
+                                                            palette.secondaryText,
+                                                        ),
+                                                        textAlign = TextAlign.Center,
+                                                    ),
+                                                    maxLines = 1,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        Column(
+                            modifier = GlanceModifier
+                                .width(timeColumnWidth)
+                                .height(unit * periods),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            periodChunks.forEach { chunk ->
+                                Column(
+                                    modifier = GlanceModifier.height(unit * chunk.size),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    chunk.forEach { period ->
+                                        val slot = periodSlots[period]
+                                        Text(
+                                            text = if (slot != null) {
+                                                "$period ${formatMinutes(slot.startMinute)}" +
+                                                    "–${formatMinutes(slot.endMinute)}"
+                                            } else {
+                                                "$period"
+                                            },
+                                            modifier = GlanceModifier.height(unit),
+                                            style = TextStyle(
+                                                fontSize = 6.sp,
+                                                color = ColorProvider(palette.secondaryText),
+                                                textAlign = TextAlign.Center,
+                                            ),
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -162,61 +276,80 @@ private fun WeekScheduleContent(
                                 var cursor = 1
                                 daySessions
                                     .filter { laneOf[it.sessionId] == lane }
-                                    .forEach { session ->
-                                        if (session.startPeriod > cursor) {
-                                            Spacer(
-                                                modifier = GlanceModifier.height(
-                                                    unit * (session.startPeriod - cursor),
-                                                ),
-                                            )
-                                        }
-                                        val colorIndex =
-                                            ((session.colorIndex % 6) + 6) % 6
-                                        Box(
-                                            modifier = GlanceModifier
-                                                .fillMaxWidth()
-                                                .height(unit * session.periodCount)
-                                                .padding(1.dp)
-                                                .background(
-                                                    ColorProvider(
-                                                        palette.containers[colorIndex],
+                                    .chunked(4)
+                                    .forEach { group ->
+                                        // 每 4 门课一组，避免同一天课程很多时触发
+                                        // Glance Column 的 10 个子项截断。
+                                        Column {
+                                            val firstStart = group.first().startPeriod
+                                            if (firstStart > cursor) {
+                                                Spacer(
+                                                    modifier = GlanceModifier.height(
+                                                        unit * (firstStart - cursor),
                                                     ),
                                                 )
-                                                .cornerRadius(6.dp)
-                                                .padding(2.dp),
-                                        ) {
-                                            Column {
-                                                Text(
-                                                    text = session.name,
-                                                    style = TextStyle(
-                                                        fontSize = 8.sp,
-                                                        color = ColorProvider(
-                                                            palette.onContainers[colorIndex],
+                                                cursor = firstStart
+                                            }
+                                            group.forEach { session ->
+                                                if (session.startPeriod > cursor) {
+                                                    Spacer(
+                                                        modifier = GlanceModifier.height(
+                                                            unit * (session.startPeriod - cursor),
                                                         ),
-                                                    ),
-                                                    maxLines = 6,
-                                                )
-                                                if (data.config.showRoom) {
-                                                    session.room
-                                                        ?.takeIf { it.isNotBlank() }
-                                                        ?.let { room ->
-                                                            Text(
-                                                                text = room,
-                                                                style = TextStyle(
-                                                                    fontSize = 7.sp,
-                                                                    color = ColorProvider(
-                                                                        palette.onContainers[
-                                                                            colorIndex
-                                                                        ],
-                                                                    ),
-                                                                ),
-                                                                maxLines = 1,
-                                                            )
-                                                        }
+                                                    )
+                                                    cursor = session.startPeriod
                                                 }
+                                                val colorIndex =
+                                                    ((session.colorIndex % 6) + 6) % 6
+                                                Box(
+                                                    modifier = GlanceModifier
+                                                        .fillMaxWidth()
+                                                        .height(unit * session.periodCount)
+                                                        .padding(1.dp)
+                                                        .background(
+                                                            ColorProvider(
+                                                                palette.containers[colorIndex],
+                                                            ),
+                                                        )
+                                                        .cornerRadius(6.dp)
+                                                        .padding(2.dp),
+                                                ) {
+                                                    Column {
+                                                        Text(
+                                                            text = session.name,
+                                                            style = TextStyle(
+                                                                fontSize = 8.sp,
+                                                                color = ColorProvider(
+                                                                    palette.onContainers[
+                                                                        colorIndex
+                                                                    ],
+                                                                ),
+                                                            ),
+                                                            maxLines = 6,
+                                                        )
+                                                        if (data.config.showRoom) {
+                                                            session.room
+                                                                ?.takeIf { it.isNotBlank() }
+                                                                ?.let { room ->
+                                                                    Text(
+                                                                        text = room,
+                                                                        style = TextStyle(
+                                                                            fontSize = 7.sp,
+                                                                            color = ColorProvider(
+                                                                                palette.onContainers[
+                                                                                    colorIndex
+                                                                                ],
+                                                                            ),
+                                                                        ),
+                                                                        maxLines = 1,
+                                                                    )
+                                                                }
+                                                        }
+                                                    }
+                                                }
+                                                cursor = session.startPeriod + session.periodCount
                                             }
                                         }
-                                        cursor = session.startPeriod + session.periodCount
                                     }
                             }
                         }
