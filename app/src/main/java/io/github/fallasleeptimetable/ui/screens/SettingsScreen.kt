@@ -907,34 +907,12 @@ fun SettingsScreen(
     }
 
     renameTarget?.let { target ->
-        var name by remember(target.id) { mutableStateOf(target.name) }
-
-        AlertDialog(
-            onDismissRequest = { renameTarget = null },
-            title = { Text("重命名课表") },
-            text = {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("课表名称") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val newName = name.trim()
-                        if (newName.isNotEmpty()) {
-                            onRenameTimetable(target.id, newName)
-                        }
-                        renameTarget = null
-                    },
-                    enabled = name.isNotBlank(),
-                ) { Text("保存") }
-            },
-            dismissButton = {
-                TextButton(onClick = { renameTarget = null }) { Text("取消") }
+        RenameTimetableDialog(
+            initialName = target.name,
+            onDismiss = { renameTarget = null },
+            onConfirm = { newName ->
+                onRenameTimetable(target.id, newName)
+                renameTarget = null
             },
         )
     }

@@ -168,11 +168,13 @@ fun ScheduleScreen(
     onEditRequest: (EditorRequest) -> Unit,
     onCreateTimetableRequest: () -> Unit,
     onShareClick: () -> Unit,
+    onRenameTimetable: (Long, String) -> Unit = { _, _ -> },
     onScheduleScroll: (scrollingDown: Boolean) -> Unit = {},
 ) {
     val term = state.term
     var detailSession by remember { mutableStateOf<VisibleSession?>(null) }
     var showWeekPicker by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
     // 标题栏可被整张课表卡片盖住；0 = 标题栏完全露出，1 = 完全收起。
     var collapseProgress by remember { mutableFloatStateOf(0f) }
     var scheduleAtBottom by remember { mutableStateOf(false) }
@@ -293,7 +295,25 @@ fun ScheduleScreen(
             },
     ) {
         TopAppBar(
-            title = { Text(state.selectedTimetable?.name ?: "课表") },
+            title = {
+                val timetableName = state.selectedTimetable?.name ?: "课表"
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(
+                            enabled = state.selectedTimetable != null,
+                            onClickLabel = "编辑课表名称",
+                        ) { showRenameDialog = true }
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = timetableName,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
             actions = {
                 IconButton(onClick = onShareClick) {
                     Icon(
@@ -441,6 +461,19 @@ fun ScheduleScreen(
                     }
                 }
             }
+        }
+    }
+
+    if (showRenameDialog) {
+        state.selectedTimetable?.let { timetable ->
+            RenameTimetableDialog(
+                initialName = timetable.name,
+                onDismiss = { showRenameDialog = false },
+                onConfirm = { newName ->
+                    onRenameTimetable(timetable.id, newName)
+                    showRenameDialog = false
+                },
+            )
         }
     }
 
@@ -1256,6 +1289,47 @@ internal fun CreateTimetableDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
+}
+
+@Composable
+internal fun RenameTimetableDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+    title: String = "重命名课表",
+    description: String? = null,
+    confirmLabel: String = "保存",
+    dismissLabel: String = "取消",
+) {
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                if (description != null) {
+                    Text(description, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("课表名称") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { if (name.isNotBlank()) onConfirm(name.trim()) },
+                enabled = name.isNotBlank(),
+            ) { Text(confirmLabel) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(dismissLabel) }
         },
     )
 }

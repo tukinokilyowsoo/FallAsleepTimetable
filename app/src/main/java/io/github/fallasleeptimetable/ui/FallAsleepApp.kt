@@ -84,6 +84,7 @@ import io.github.fallasleeptimetable.ui.screens.CourseEditorDialog
 import io.github.fallasleeptimetable.ui.screens.CreateTimetableDialog
 import io.github.fallasleeptimetable.ui.screens.EduImportActivity
 import io.github.fallasleeptimetable.ui.screens.EditorRequest
+import io.github.fallasleeptimetable.ui.screens.RenameTimetableDialog
 import io.github.fallasleeptimetable.ui.screens.ScheduleScreen
 import io.github.fallasleeptimetable.ui.screens.SettingsScreen
 import io.github.fallasleeptimetable.ui.screens.ShareExportSheet
@@ -573,47 +574,19 @@ fun FallAsleepApp(
     }
 
     renameTarget?.let { (timetableId, initialName) ->
-        var nameInput by remember(timetableId) { mutableStateOf(initialName) }
-
-        AlertDialog(
-            onDismissRequest = {
+        RenameTimetableDialog(
+            initialName = initialName,
+            title = "课表已导入",
+            description = "给新课表起个名字：",
+            dismissLabel = "稍后",
+            onDismiss = {
                 renameTarget = null
                 eduMessage = "已从教务系统导入"
             },
-            title = { Text("课表已导入") },
-            text = {
-                Column {
-                    Text("给新课表起个名字：", style = MaterialTheme.typography.bodyMedium)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        label = { Text("课表名称") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val name = nameInput.trim()
-                        if (name.isNotEmpty()) {
-                            scheduleViewModel.renameTimetable(timetableId, name)
-                        }
-                        renameTarget = null
-                        eduMessage = "已从教务系统导入"
-                    },
-                    enabled = nameInput.isNotBlank(),
-                ) { Text("保存") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        renameTarget = null
-                        eduMessage = "已从教务系统导入"
-                    },
-                ) { Text("稍后") }
+            onConfirm = { name ->
+                scheduleViewModel.renameTimetable(timetableId, name)
+                renameTarget = null
+                eduMessage = "已从教务系统导入"
             },
         )
     }
@@ -692,6 +665,7 @@ private fun AppContent(
             onEditRequest = onEditRequest,
             onCreateTimetableRequest = onCreateTimetableRequest,
             onShareClick = onShareClick,
+            onRenameTimetable = viewModel::renameTimetable,
             onScheduleScroll = onScheduleScroll,
         )
     }
