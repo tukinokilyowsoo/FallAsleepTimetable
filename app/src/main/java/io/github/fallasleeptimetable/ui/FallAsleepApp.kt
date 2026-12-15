@@ -41,7 +41,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
@@ -64,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -277,8 +277,14 @@ fun FallAsleepApp(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxWidth < 600.dp
-        val scheduleCardVisible = destination == AppDestination.Schedule &&
-            state.ready && state.selectedTimetable != null
+        // 导航栏比内容更深：深色主题用最低表面色，浅色主题用表面暗色。
+        val navigationContainerColor = if (
+            MaterialTheme.colorScheme.surface.luminance() < 0.5f
+        ) {
+            MaterialTheme.colorScheme.surfaceContainerLowest
+        } else {
+            MaterialTheme.colorScheme.surfaceDim
+        }
         val fabBottomPadding by animateDpAsState(
             targetValue = when {
                 !compact -> 16.dp
@@ -325,16 +331,8 @@ fun FallAsleepApp(
                         shrinkVertically(shrinkTowards = Alignment.Bottom),
                 ) {
                     NavigationBar(
-                        containerColor = if (scheduleCardVisible) {
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        } else {
-                            NavigationBarDefaults.containerColor
-                        },
-                        tonalElevation = if (scheduleCardVisible) {
-                            0.dp
-                        } else {
-                            NavigationBarDefaults.Elevation
-                        },
+                        containerColor = navigationContainerColor,
+                        tonalElevation = 0.dp,
                     ) {
                         AppDestination.entries.forEach { item ->
                             NavigationBarItem(
@@ -353,7 +351,7 @@ fun FallAsleepApp(
                     modifier = Modifier
                         .width(80.dp)
                         .fillMaxHeight(),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = navigationContainerColor,
                 ) {
                     Column(
                         modifier = Modifier.fillMaxHeight(),
