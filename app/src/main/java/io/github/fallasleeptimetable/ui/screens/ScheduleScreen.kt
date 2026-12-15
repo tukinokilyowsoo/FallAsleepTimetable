@@ -87,7 +87,6 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -105,7 +104,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -156,12 +154,6 @@ private val compactTimeColumnWidth = 44.dp
 private val compactTimeColumnWidthWithoutEndTime = 38.dp
 private val scheduleTopBarHeight = 64.dp
 private val scheduleCardShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
-
-/** 课表卡片用主强调色混合出的表面，既作为视觉中心又保证文字/课程块可读。 */
-private const val scheduleCardPrimaryTint = 0.5f
-
-/** 课表名所在的底层用更克制的第二强调色，避免抢走卡片的焦点。 */
-private const val scheduleTitleSecondaryTint = 0.68f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -266,13 +258,7 @@ fun ScheduleScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                lerp(
-                    MaterialTheme.colorScheme.surfaceContainerLow,
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    scheduleTitleSecondaryTint,
-                ),
-            )
+            .background(MaterialTheme.colorScheme.background)
             .nestedScroll(scheduleScrollConnection)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -308,15 +294,6 @@ fun ScheduleScreen(
     ) {
         TopAppBar(
             title = { Text(state.selectedTimetable?.name ?: "课表") },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = lerp(
-                    MaterialTheme.colorScheme.surfaceContainerLow,
-                    MaterialTheme.colorScheme.secondaryContainer,
-                    scheduleTitleSecondaryTint,
-                ),
-                titleContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                actionIconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ),
             actions = {
                 IconButton(onClick = onShareClick) {
                     Icon(
@@ -581,13 +558,7 @@ private fun WeekBoardPanel(
     Surface(
         modifier = modifier,
         shape = scheduleCardShape,
-        // 三层强调色：课表名（secondary，底层）、课表卡片（primary，视觉中心）、导航栏（tertiary，全局统一）。
-        color = lerp(
-            MaterialTheme.colorScheme.surfaceContainerLow,
-            MaterialTheme.colorScheme.primaryContainer,
-            scheduleCardPrimaryTint,
-        ),
-        contentColor = MaterialTheme.colorScheme.onSurface,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             WeekBoardHeader(
