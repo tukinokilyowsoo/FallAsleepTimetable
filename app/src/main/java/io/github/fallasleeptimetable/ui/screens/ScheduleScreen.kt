@@ -153,7 +153,7 @@ private val timeColumnWidthWithoutEndTime = 40.dp
 private val compactTimeColumnWidth = 44.dp
 private val compactTimeColumnWidthWithoutEndTime = 38.dp
 private val scheduleTopBarHeight = 64.dp
-private val scheduleCardInset = 10.dp
+private val scheduleCardVerticalInset = 10.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -181,7 +181,7 @@ fun ScheduleScreen(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val collapseHeightPx = with(density) {
-        (scheduleTopBarHeight + scheduleCardInset).toPx()
+        (scheduleTopBarHeight + scheduleCardVerticalInset).toPx()
     }
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     LaunchedEffect(state.currentWeek, state.selectedTimetable?.id) {
@@ -255,9 +255,9 @@ fun ScheduleScreen(
         }
     }
 
-    val cardInset = scheduleCardInset * (1f - collapseProgress)
+    val cardVerticalInset = scheduleCardVerticalInset * (1f - collapseProgress)
     val topGap = statusBarHeight +
-        (scheduleTopBarHeight + scheduleCardInset) * (1f - collapseProgress)
+        (scheduleTopBarHeight + scheduleCardVerticalInset) * (1f - collapseProgress)
 
     Box(
         modifier = Modifier
@@ -313,7 +313,7 @@ fun ScheduleScreen(
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                 )
-                .padding(top = topGap, start = cardInset, end = cardInset, bottom = cardInset),
+                .padding(top = topGap, bottom = cardVerticalInset),
         ) {
             when {
                 !state.ready -> {
@@ -329,7 +329,7 @@ fun ScheduleScreen(
 
                 else -> {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        // 平板双栏保留原来的外侧留白；卡片自身四边留出 10dp，滑满后收掉。
+                        // 平板双栏保留原来的外侧留白；手机卡片只在上、下各留 10dp，左右贴边，滑满后收掉。
                         val expanded = maxWidth - 32.dp >= 840.dp
                         if (expanded) {
                             Row(
@@ -683,7 +683,7 @@ private fun WeekBoard(
             .coerceIn(48.dp, 72.dp)
         val availableDayWidth = (maxWidth - timeWidth) / days.size
         val dayWidth = if (compact) {
-            maxOf(availableDayWidth, 60.dp)
+            maxOf(availableDayWidth, 64.dp)
         } else {
             availableDayWidth
         }
