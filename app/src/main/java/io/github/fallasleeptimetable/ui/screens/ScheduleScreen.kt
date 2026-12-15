@@ -13,15 +13,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +47,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,6 +92,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -104,6 +104,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -129,6 +130,7 @@ import androidx.compose.ui.zIndex
 import io.github.fallasleeptimetable.data.TermEntity
 import io.github.fallasleeptimetable.domain.CourseDraft
 import io.github.fallasleeptimetable.domain.VisibleSession
+import kotlin.math.absoluteValue
 import io.github.fallasleeptimetable.domain.assignLanes
 import io.github.fallasleeptimetable.domain.dateForWeekday
 import io.github.fallasleeptimetable.domain.visibleSessions
@@ -178,6 +180,8 @@ fun ScheduleScreen(
     // 标题栏可被整张课表卡片盖住；0 = 标题栏完全露出，1 = 完全收起。
     var collapseProgress by remember { mutableFloatStateOf(0f) }
     var scheduleAtBottom by remember { mutableStateOf(false) }
+    // 每一周各自记录是否滚到底部，横向翻页后导航栏隐藏条件只跟随当前页。
+    val atBottomByWeek = remember { mutableStateMapOf<Int, Boolean>() }
     var dragInProgress by remember { mutableStateOf(false) }
     var snapJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -189,7 +193,10 @@ fun ScheduleScreen(
         snapJob = null
         dragInProgress = false
         collapseProgress = 0f
-        scheduleAtBottom = false
+    }
+    val currentWeekAtBottom = atBottomByWeek[state.currentWeek] == true
+    LaunchedEffect(currentWeekAtBottom) {
+        scheduleAtBottom = currentWeekAtBottom
     }
     val haptics = LocalHapticFeedback.current
     val prevWeekWithHaptic = {
@@ -199,6 +206,24 @@ fun ScheduleScreen(
     val nextWeekWithHaptic = {
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onNextWeek()
+    }
+    val swipeWeekWithHaptic: (Int) -> Unit = { week ->
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onJumpToWeek(week)
+    }
+    val onEmptyBoardClick: (ScheduleUiState, Int, Int) -> Unit = { pageState, day, period ->
+        pageState.term?.let { pageTerm ->
+            onEditRequest(
+                EditorRequest(
+                    dayOfWeek = day,
+                    startPeriod = period,
+                    periodCount = 2.coerceAtMost(pageState.periodsPerDay - period + 1),
+                    startWeek = 1,
+                    endWeek = pageTerm.totalWeeks,
+                    colorIndex = pageState.courses.size % 6,
+                ),
+            )
+        }
     }
     val currentOnScheduleScroll by rememberUpdatedState(onScheduleScroll)
     val scheduleScrollConnection = remember(collapseHeightPx) {
@@ -362,39 +387,17 @@ fun ScheduleScreen(
                                     onOpenWeekPicker = { showWeekPicker = true },
                                     modifier = Modifier.weight(2f).fillMaxHeight(),
                                 ) {
-                                    AnimatedContent(
-                                        targetState = state.currentWeek,
+                                    WeekPager(
+                                        state = state,
+                                        showEndTime = showEndTime,
+                                        onJumpToWeek = swipeWeekWithHaptic,
+                                        onAtBottomChanged = { week, atBottom ->
+                                            atBottomByWeek[week] = atBottom
+                                        },
+                                        onEmptyClick = onEmptyBoardClick,
+                                        onSessionClick = { detailSession = it },
                                         modifier = Modifier.fillMaxSize(),
-                                        transitionSpec = { slideWeekBoard() },
-                                        label = "weekBoardTransition",
-                                    ) { animatedWeek ->
-                                        val animatedState = state.forWeek(animatedWeek)
-                                        val sessions = remember(animatedWeek, state.courses) {
-                                            visibleSessions(state.courses, animatedWeek)
-                                        }
-                                        WeekBoard(
-                                            state = animatedState,
-                                            sessions = sessions,
-                                            showEndTime = showEndTime,
-                                            onAtBottomChanged = { scheduleAtBottom = it },
-                                            onEmptyClick = { day, period ->
-                                                onEditRequest(
-                                                    EditorRequest(
-                                                        dayOfWeek = day,
-                                                        startPeriod = period,
-                                                        periodCount = 2.coerceAtMost(
-                                                            state.periodsPerDay - period + 1,
-                                                        ),
-                                                        startWeek = 1,
-                                                        endWeek = term.totalWeeks,
-                                                        colorIndex = animatedState.courses.size % 6,
-                                                    ),
-                                                )
-                                            },
-                                            onSessionClick = { detailSession = it },
-                                            modifier = Modifier.fillMaxSize(),
-                                        )
-                                    }
+                                    )
                                 }
                                 AnimatedContent(
                                     targetState = state.currentWeek,
@@ -423,39 +426,17 @@ fun ScheduleScreen(
                                 onOpenWeekPicker = { showWeekPicker = true },
                                 modifier = Modifier.fillMaxSize(),
                             ) {
-                                AnimatedContent(
-                                    targetState = state.currentWeek,
+                                WeekPager(
+                                    state = state,
+                                    showEndTime = showEndTime,
+                                    onJumpToWeek = swipeWeekWithHaptic,
+                                    onAtBottomChanged = { week, atBottom ->
+                                        atBottomByWeek[week] = atBottom
+                                    },
+                                    onEmptyClick = onEmptyBoardClick,
+                                    onSessionClick = { detailSession = it },
                                     modifier = Modifier.fillMaxSize(),
-                                    transitionSpec = { slideWholeWeek() },
-                                    label = "weekTransition",
-                                ) { animatedWeek ->
-                                    val animatedState = state.forWeek(animatedWeek)
-                                    val sessions = remember(animatedWeek, state.courses) {
-                                        visibleSessions(state.courses, animatedWeek)
-                                    }
-                                    WeekBoard(
-                                        state = animatedState,
-                                        sessions = sessions,
-                                        showEndTime = showEndTime,
-                                        onAtBottomChanged = { scheduleAtBottom = it },
-                                        onEmptyClick = { day, period ->
-                                            onEditRequest(
-                                                EditorRequest(
-                                                    dayOfWeek = day,
-                                                    startPeriod = period,
-                                                    periodCount = 2.coerceAtMost(
-                                                        state.periodsPerDay - period + 1,
-                                                    ),
-                                                    startWeek = 1,
-                                                    endWeek = term.totalWeeks,
-                                                    colorIndex = animatedState.courses.size % 6,
-                                                ),
-                                            )
-                                        },
-                                        onSessionClick = { detailSession = it },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
+                                )
                             }
                         }
                     }
@@ -523,21 +504,6 @@ fun ScheduleScreen(
     }
 }
 
-private fun AnimatedContentTransitionScope<Int>.slideWeekBoard(): ContentTransform {
-    val direction = if (targetState > initialState) 1 else -1
-    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
-        durationMillis = 240,
-        easing = FastOutSlowInEasing,
-    )
-    return (
-        slideInHorizontally(slideSpec) { width -> direction * width / 4 } +
-            fadeIn(tween(220))
-        ).togetherWith(
-        slideOutHorizontally(slideSpec) { width -> -direction * width / 4 } +
-            fadeOut(tween(150)),
-    )
-}
-
 private fun AnimatedContentTransitionScope<Int>.fadeWeekOverview(): ContentTransform {
     val direction = if (targetState > initialState) 1 else -1
     val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
@@ -553,21 +519,6 @@ private fun AnimatedContentTransitionScope<Int>.fadeWeekOverview(): ContentTrans
     )
 }
 
-private fun AnimatedContentTransitionScope<Int>.slideWholeWeek(): ContentTransform {
-    val direction = if (targetState > initialState) 1 else -1
-    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(
-        durationMillis = 220,
-        easing = FastOutSlowInEasing,
-    )
-    return (
-        slideInHorizontally(slideSpec) { width -> direction * width / 5 } +
-            fadeIn(tween(220))
-        ).togetherWith(
-        slideOutHorizontally(slideSpec) { width -> -direction * width / 5 } +
-            fadeOut(tween(160)),
-    )
-}
-
 private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
     val term = term ?: return this
     val start = LocalDate.ofEpochDay(term.startDateEpochDay)
@@ -576,6 +527,82 @@ private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
         isCurrentWeek = week == actualWeek,
         weekStart = weekStartFor(start, week, term.weekStartDay),
     )
+}
+
+@Composable
+private fun WeekPager(
+    state: ScheduleUiState,
+    showEndTime: Boolean,
+    onJumpToWeek: (Int) -> Unit,
+    onAtBottomChanged: (Int, Boolean) -> Unit,
+    onEmptyClick: (ScheduleUiState, Int, Int) -> Unit,
+    onSessionClick: (VisibleSession) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val term = state.term ?: return
+    val totalWeeks = term.totalWeeks.coerceAtLeast(1)
+    val pagerState = rememberPagerState(
+        initialPage = (state.currentWeek - 1).coerceIn(0, totalWeeks - 1),
+        pageCount = { totalWeeks },
+    )
+    val currentWeek by rememberUpdatedState(state.currentWeek)
+    val currentOnJumpToWeek by rememberUpdatedState(onJumpToWeek)
+    // 只有用户手指翻页停稳后才写回周次；按钮/跳周触发的程序化滚动不反向写状态。
+    var programmaticTarget by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(state.currentWeek, totalWeeks) {
+        val target = (state.currentWeek - 1).coerceIn(0, totalWeeks - 1)
+        if (pagerState.currentPage != target) {
+            programmaticTarget = target
+            try {
+                pagerState.animateScrollToPage(target)
+            } finally {
+                if (currentWeek == target + 1) {
+                    programmaticTarget = null
+                }
+            }
+        } else {
+            programmaticTarget = null
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            if (programmaticTarget == null) {
+                val week = page + 1
+                if (week != currentWeek) {
+                    currentOnJumpToWeek(week)
+                }
+            }
+        }
+    }
+    HorizontalPager(
+        state = pagerState,
+        modifier = modifier.fillMaxSize(),
+        beyondViewportPageCount = 1,
+    ) { page ->
+        val week = page + 1
+        val pageState = state.forWeek(week)
+        val sessions = remember(week, state.courses) {
+            visibleSessions(state.courses, week)
+        }
+        val pageOffset = (
+            (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
+            ).absoluteValue.coerceIn(0f, 1f)
+        WeekBoard(
+            state = pageState,
+            sessions = sessions,
+            showEndTime = showEndTime,
+            onAtBottomChanged = { atBottom -> onAtBottomChanged(week, atBottom) },
+            onEmptyClick = { day, period -> onEmptyClick(pageState, day, period) },
+            onSessionClick = onSessionClick,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = 1f - pageOffset * 0.2f
+                    scaleX = 1f - pageOffset * 0.03f
+                    scaleY = 1f - pageOffset * 0.03f
+                },
+        )
+    }
 }
 
 @Composable
@@ -698,9 +725,8 @@ private fun WeekBoard(
             showEndTime -> timeColumnWidth
             else -> timeColumnWidthWithoutEndTime
         }
-        val horizontalState = rememberScrollState()
         val verticalState = rememberScrollState()
-        LaunchedEffect(verticalState) {
+        LaunchedEffect(verticalState, state.selectedTimetable?.id) {
             snapshotFlow {
                 verticalState.value >= verticalState.maxValue
             }.collect { atBottom ->
@@ -716,9 +742,7 @@ private fun WeekBoard(
         val contentWidth = timeWidth + dayWidth * days.size
 
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .horizontalScroll(horizontalState),
+            modifier = Modifier.fillMaxSize(),
         ) {
             Column(modifier = Modifier.width(contentWidth).fillMaxHeight()) {
                 Row(modifier = Modifier.fillMaxWidth().height(headerHeight)) {
