@@ -153,7 +153,7 @@ private val timeColumnWidthWithoutEndTime = 40.dp
 private val compactTimeColumnWidth = 44.dp
 private val compactTimeColumnWidthWithoutEndTime = 38.dp
 private val scheduleTopBarHeight = 64.dp
-private val scheduleCardVerticalInset = 10.dp
+private val scheduleCardShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -180,9 +180,7 @@ fun ScheduleScreen(
     var snapJob by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val collapseHeightPx = with(density) {
-        (scheduleTopBarHeight + scheduleCardVerticalInset).toPx()
-    }
+    val collapseHeightPx = with(density) { scheduleTopBarHeight.toPx() }
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     LaunchedEffect(state.currentWeek, state.selectedTimetable?.id) {
         snapJob?.cancel()
@@ -255,9 +253,7 @@ fun ScheduleScreen(
         }
     }
 
-    val cardVerticalInset = scheduleCardVerticalInset * (1f - collapseProgress)
-    val topGap = statusBarHeight +
-        (scheduleTopBarHeight + scheduleCardVerticalInset) * (1f - collapseProgress)
+    val topGap = statusBarHeight + scheduleTopBarHeight * (1f - collapseProgress)
 
     Box(
         modifier = Modifier
@@ -313,7 +309,7 @@ fun ScheduleScreen(
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                 )
-                .padding(top = topGap, bottom = cardVerticalInset),
+                .padding(top = topGap),
         ) {
             when {
                 !state.ready -> {
@@ -329,7 +325,7 @@ fun ScheduleScreen(
 
                 else -> {
                     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                        // 平板双栏保留原来的外侧留白；手机卡片只在上、下各留 10dp，左右贴边，滑满后收掉。
+                        // 平板双栏保留原来的外侧留白；手机卡片通栏到标题栏下和底部导航上，底部不设圆角。
                         val expanded = maxWidth - 32.dp >= 840.dp
                         if (expanded) {
                             Row(
@@ -561,7 +557,7 @@ private fun WeekBoardPanel(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = scheduleCardShape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
