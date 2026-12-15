@@ -129,7 +129,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 private val weekDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
-private val timeColumnWidth = 48.dp
+private val timeColumnWidth = 60.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -490,7 +490,7 @@ private fun WeekBoard(
 
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 val compact = maxWidth < 600.dp
-                val timeWidth = if (compact) 40.dp else timeColumnWidth
+                val timeWidth = if (compact) 56.dp else timeColumnWidth
                 val horizontalState = rememberScrollState()
                 val verticalState = rememberScrollState()
                 val headerHeight = 44.dp
@@ -616,16 +616,33 @@ private fun TimeColumn(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text(
-                    text = period.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                if (slot != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
                     Text(
-                        text = formatMinutes(slot.startMinute),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = period.toString(),
+                        style = MaterialTheme.typography.labelMedium,
                     )
+                    if (slot != null) {
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = formatMinutes(slot.startMinute),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            Text(
+                                text = "–${formatMinutes(slot.endMinute)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                    }
                 }
             }
         }
