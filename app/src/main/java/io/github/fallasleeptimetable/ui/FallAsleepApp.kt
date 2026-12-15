@@ -43,7 +43,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -277,8 +279,6 @@ fun FallAsleepApp(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val compact = maxWidth < 600.dp
-        val scheduleCardVisible = destination == AppDestination.Schedule &&
-            state.ready && state.selectedTimetable != null
         val fabBottomPadding by animateDpAsState(
             targetValue = when {
                 !compact -> 16.dp
@@ -324,13 +324,31 @@ fun FallAsleepApp(
                     exit = slideOutVertically(targetOffsetY = { it }) +
                         shrinkVertically(shrinkTowards = Alignment.Bottom),
                 ) {
+                    val scheduleAccent = destination == AppDestination.Schedule
+                    val navItemColors = if (scheduleAccent) {
+                        NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            selectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            indicatorColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                                alpha = 0.16f,
+                            ),
+                            unselectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                                alpha = 0.72f,
+                            ),
+                            unselectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                                alpha = 0.72f,
+                            ),
+                        )
+                    } else {
+                        NavigationBarItemDefaults.colors()
+                    }
                     NavigationBar(
-                        containerColor = if (scheduleCardVisible) {
-                            MaterialTheme.colorScheme.surfaceContainerLow
+                        containerColor = if (scheduleAccent) {
+                            MaterialTheme.colorScheme.tertiaryContainer
                         } else {
                             NavigationBarDefaults.containerColor
                         },
-                        tonalElevation = if (scheduleCardVisible) {
+                        tonalElevation = if (scheduleAccent) {
                             0.dp
                         } else {
                             NavigationBarDefaults.Elevation
@@ -342,18 +360,46 @@ fun FallAsleepApp(
                                 onClick = { destination = item },
                                 icon = { Icon(item.icon, contentDescription = null) },
                                 label = { Text(stringResource(item.labelRes)) },
+                                colors = navItemColors,
                             )
                         }
                     }
                 }
             }
         } else {
+            val railAccent = destination == AppDestination.Schedule
+            val railItemColors = if (railAccent) {
+                NavigationRailItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    indicatorColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                        alpha = 0.16f,
+                    ),
+                    unselectedIconColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                        alpha = 0.72f,
+                    ),
+                    unselectedTextColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(
+                        alpha = 0.72f,
+                    ),
+                )
+            } else {
+                NavigationRailItemDefaults.colors()
+            }
             Row(modifier = Modifier.fillMaxSize()) {
                 Surface(
                     modifier = Modifier
                         .width(80.dp)
                         .fillMaxHeight(),
-                    color = MaterialTheme.colorScheme.surface,
+                    color = if (railAccent) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                    contentColor = if (railAccent) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
                 ) {
                     Column(
                         modifier = Modifier.fillMaxHeight(),
@@ -366,6 +412,7 @@ fun FallAsleepApp(
                                 onClick = { destination = item },
                                 icon = { Icon(item.icon, contentDescription = null) },
                                 label = { Text(stringResource(item.labelRes)) },
+                                colors = railItemColors,
                             )
                         }
                         Spacer(modifier = Modifier.weight(1f))

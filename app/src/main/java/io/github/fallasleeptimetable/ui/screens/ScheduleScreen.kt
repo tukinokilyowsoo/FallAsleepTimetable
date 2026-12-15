@@ -87,6 +87,7 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -104,6 +105,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -258,7 +260,7 @@ fun ScheduleScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .nestedScroll(scheduleScrollConnection)
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -294,6 +296,11 @@ fun ScheduleScreen(
     ) {
         TopAppBar(
             title = { Text(state.selectedTimetable?.name ?: "课表") },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
             actions = {
                 IconButton(onClick = onShareClick) {
                     Icon(
@@ -558,7 +565,13 @@ private fun WeekBoardPanel(
     Surface(
         modifier = modifier,
         shape = scheduleCardShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        // 三层强调色：课表名（primary）、课表卡片（secondary 混合，保证内容可读）、导航栏（tertiary）。
+        color = lerp(
+            MaterialTheme.colorScheme.surfaceContainerLow,
+            MaterialTheme.colorScheme.secondaryContainer,
+            0.36f,
+        ),
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(10.dp)) {
             WeekBoardHeader(
