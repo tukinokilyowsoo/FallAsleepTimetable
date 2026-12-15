@@ -151,7 +151,7 @@ private val weekDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/
 private val timeColumnWidth = 50.dp
 private val timeColumnWidthWithoutEndTime = 40.dp
 private val compactTimeColumnWidth = 44.dp
-private val compactTimeColumnWidthWithoutEndTime = 36.dp
+private val compactTimeColumnWidthWithoutEndTime = 38.dp
 private val scheduleTopBarHeight = 64.dp
 private val scheduleCardInset = 10.dp
 
@@ -809,13 +809,13 @@ private fun TimeColumn(
                 Text(
                     text = period.toString(),
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontSize = 28.sp,
-                        lineHeight = 28.sp,
+                        fontSize = 32.sp,
+                        lineHeight = 32.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (slot == null) 0.55f else 0.4f,
+                        alpha = if (slot == null) 0.5f else 0.34f,
                     ),
                     maxLines = 1,
                     softWrap = false,
