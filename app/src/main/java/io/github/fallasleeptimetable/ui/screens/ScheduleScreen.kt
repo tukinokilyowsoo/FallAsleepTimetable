@@ -18,6 +18,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -31,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,8 +44,10 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -73,14 +78,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -90,10 +93,13 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,6 +111,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -115,6 +124,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.fallasleeptimetable.R
@@ -132,7 +142,9 @@ import io.github.fallasleeptimetable.ui.dayShortLabel
 import io.github.fallasleeptimetable.ui.formatMinutes
 import io.github.fallasleeptimetable.ui.periodLabel
 import io.github.fallasleeptimetable.ui.weekRangeLabel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -140,6 +152,7 @@ import java.time.format.DateTimeFormatter
 private val weekDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
 private val timeColumnWidth = 60.dp
 private val timeColumnWidthWithoutEndTime = 48.dp
+private val scheduleTopBarHeight = 64.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,6 +174,15 @@ fun ScheduleScreen(
     val term = state.term
     var detailSession by remember { mutableStateOf<VisibleSession?>(null) }
     var showWeekPicker by remember { mutableStateOf(false) }
+    // 标题栏可被整张课表卡片盖住；0 = 标题栏完全露出，1 = 完全收起。
+    var collapseProgress by remember { mutableFloatStateOf(0f) }
+    var scheduleAtBottom by remember { mutableStateOf(false) }
+    var dragInProgress by remember { mutableStateOf(false) }
+    var snapJob by remember { mutableStateOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val topBarHeightPx = with(density) { scheduleTopBarHeight.toPx() }
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val fullscreenZoom = remember(fullscreen) {
         Animatable(if (fullscreen) 0.94f else 1f)
     }
@@ -169,6 +191,13 @@ fun ScheduleScreen(
             targetValue = 1f,
             animationSpec = tween(280, easing = FastOutSlowInEasing),
         )
+    }
+    LaunchedEffect(state.currentWeek, state.selectedTimetable?.id, fullscreen) {
+        snapJob?.cancel()
+        snapJob = null
+        dragInProgress = false
+        collapseProgress = 0f
+        scheduleAtBottom = false
     }
     val haptics = LocalHapticFeedback.current
     val prevWeekWithHaptic = {
@@ -180,7 +209,7 @@ fun ScheduleScreen(
         onNextWeek()
     }
     val currentOnScheduleScroll by rememberUpdatedState(onScheduleScroll)
-    val scheduleScrollConnection = remember {
+    val scheduleScrollConnection = remember(topBarHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(
                 available: Offset,
@@ -188,45 +217,120 @@ fun ScheduleScreen(
             ): Offset {
                 // 负值是手指上推、课表向下滚动。
                 if (available.y < 0f) {
-                    currentOnScheduleScroll(true)
+                    // 先把整张课表卡片推上去盖住标题栏，推满后才允许课表内容滚动。
+                    if (dragInProgress && collapseProgress < 1f) {
+                        val remaining = (1f - collapseProgress) * topBarHeightPx
+                        val consume = maxOf(available.y, -remaining)
+                        collapseProgress = (
+                            collapseProgress - consume / topBarHeightPx
+                            ).coerceIn(0f, 1f)
+                        return Offset(0f, consume)
+                    }
+                    if (shouldHideBottomBar(collapseProgress, scheduleAtBottom)) {
+                        currentOnScheduleScroll(true)
+                    }
                 } else if (available.y > 0f) {
                     currentOnScheduleScroll(false)
                 }
                 return Offset.Zero
             }
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                // 课表已经到顶时，继续下拉就先把卡片放下来露出标题栏。
+                if (available.y > 0f && dragInProgress && collapseProgress > 0f) {
+                    val remaining = collapseProgress * topBarHeightPx
+                    val consume = minOf(available.y, remaining)
+                    collapseProgress = (
+                        collapseProgress - consume / topBarHeightPx
+                        ).coerceIn(0f, 1f)
+                    return Offset(0f, consume)
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                // 卡片还没吸附到位时先让它完成动画，不把惯性传给课表内容。
+                return if (collapseProgress > 0f && collapseProgress < 1f) {
+                    Velocity(0f, available.y)
+                } else {
+                    Velocity.Zero
+                }
+            }
         }
     }
 
-    Scaffold(
-        modifier = Modifier.nestedScroll(scheduleScrollConnection),
-        topBar = {
-            if (!fullscreen) {
-                TopAppBar(
-                    title = { Text(state.selectedTimetable?.name ?: "课表") },
-                    actions = {
-                        IconButton(onClick = onShareClick) {
-                            Icon(
-                                Icons.Filled.Share,
-                                contentDescription = "分享与导出",
+    val topGap = if (fullscreen) {
+        12.dp
+    } else {
+        statusBarHeight + scheduleTopBarHeight * (1f - collapseProgress)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .nestedScroll(scheduleScrollConnection)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    snapJob?.cancel()
+                    snapJob = null
+                    dragInProgress = true
+                    var pressed = true
+                    while (pressed) {
+                        pressed = awaitPointerEvent(PointerEventPass.Final)
+                            .changes.any { it.pressed }
+                    }
+                    dragInProgress = false
+                    val current = collapseProgress
+                    if (current > 0f && current < 1f) {
+                        val target = headerSnapTarget(current)
+                        snapJob = scope.launch {
+                            val animation = Animatable(
+                                initialValue = current,
+                                visibilityThreshold = 0.001f,
                             )
+                            animation.animateTo(
+                                targetValue = target,
+                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                            ) {
+                                collapseProgress = value
+                            }
+                            snapJob = null
                         }
-                    },
-                )
-            }
-        },
-        contentWindowInsets = if (fullscreen) {
-            WindowInsets(0, 0, 0, 0)
-        } else {
-            WindowInsets.safeDrawing.only(
-                WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
+                    }
+                }
+            },
+    ) {
+        if (!fullscreen) {
+            TopAppBar(
+                title = { Text(state.selectedTimetable?.name ?: "课表") },
+                actions = {
+                    IconButton(onClick = onShareClick) {
+                        Icon(
+                            Icons.Filled.Share,
+                            contentDescription = "分享与导出",
+                        )
+                    }
+                },
             )
-        },
-    ) { innerPadding ->
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(top = if (fullscreen) 12.dp else 0.dp),
+                .then(
+                    if (fullscreen) {
+                        Modifier
+                    } else {
+                        Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
+                        )
+                    },
+                )
+                .padding(top = topGap),
         ) {
             when {
                 !state.ready -> {
@@ -282,6 +386,7 @@ fun ScheduleScreen(
                                             state = animatedState,
                                             sessions = sessions,
                                             showEndTime = showEndTime,
+                                            onAtBottomChanged = { scheduleAtBottom = it },
                                             onEmptyClick = { day, period ->
                                                 onEditRequest(
                                                     EditorRequest(
@@ -344,6 +449,7 @@ fun ScheduleScreen(
                                         state = animatedState,
                                         sessions = sessions,
                                         showEndTime = showEndTime,
+                                        onAtBottomChanged = { scheduleAtBottom = it },
                                         onEmptyClick = { day, period ->
                                             onEditRequest(
                                                 EditorRequest(
@@ -579,6 +685,7 @@ private fun WeekBoard(
     showEndTime: Boolean,
     onEmptyClick: (Int, Int) -> Unit,
     onSessionClick: (VisibleSession) -> Unit,
+    onAtBottomChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val term = state.term ?: return
@@ -609,6 +716,13 @@ private fun WeekBoard(
         }
         val horizontalState = rememberScrollState()
         val verticalState = rememberScrollState()
+        LaunchedEffect(verticalState) {
+            snapshotFlow {
+                verticalState.value >= verticalState.maxValue
+            }.collect { atBottom ->
+                onAtBottomChanged(atBottom)
+            }
+        }
         val headerHeight = 44.dp
         val rowHeight = ((maxHeight - headerHeight) / state.periodsPerDay)
             .coerceIn(48.dp, 72.dp)
