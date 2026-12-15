@@ -73,7 +73,7 @@ Settings → Data:
 
 - Today's classes: adapts to widget width — today / today + tomorrow / three days.
 - Today timeline: today's remaining classes in chronological order, with the current one highlighted.
-- Week timetable: pinned to the current week, overlapping classes in separate lanes, today's column in bold.
+- Week timetable: pinned to the current week, overlapping classes in separate lanes, today's column in bold; the time column shows each period's start/end times (toggle in widget settings).
 - Each widget can pick its own timetable, toggle teacher/room and show upcoming days.
 - Refreshes within a minute after class ends (needs "Alarms & reminders"; otherwise the system's periodic refresh).
 - Monet colors on Android 12+.
