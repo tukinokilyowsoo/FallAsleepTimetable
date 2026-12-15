@@ -130,6 +130,7 @@ import java.time.format.DateTimeFormatter
 
 private val weekDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd")
 private val timeColumnWidth = 60.dp
+private val timeColumnWidthWithoutEndTime = 48.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -140,6 +141,7 @@ fun ScheduleScreen(
     onJumpToCurrentWeek: () -> Unit,
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
+    showEndTime: Boolean = true,
     onDeleteCourse: (Long) -> Unit,
     onEditRequest: (EditorRequest) -> Unit,
     onCreateTimetableRequest: () -> Unit,
@@ -244,6 +246,7 @@ fun ScheduleScreen(
                                         onJumpToCurrentWeek = onJumpToCurrentWeek,
                                         fullscreen = false,
                                         onToggleFullscreen = onToggleFullscreen,
+                                        showEndTime = showEndTime,
                                         onEmptyClick = { day, period ->
                                             onEditRequest(
                                                 EditorRequest(
@@ -299,6 +302,7 @@ fun ScheduleScreen(
                                     onJumpToCurrentWeek = onJumpToCurrentWeek,
                                     fullscreen = fullscreen,
                                     onToggleFullscreen = onToggleFullscreen,
+                                    showEndTime = showEndTime,
                                     onEmptyClick = { day, period ->
                                         onEditRequest(
                                             EditorRequest(
@@ -421,6 +425,7 @@ private fun WeekBoard(
     onJumpToCurrentWeek: () -> Unit,
     fullscreen: Boolean,
     onToggleFullscreen: () -> Unit,
+    showEndTime: Boolean,
     onEmptyClick: (Int, Int) -> Unit,
     onSessionClick: (VisibleSession) -> Unit,
     modifier: Modifier = Modifier,
@@ -490,7 +495,11 @@ private fun WeekBoard(
 
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 val compact = maxWidth < 600.dp
-                val timeWidth = if (compact) 56.dp else timeColumnWidth
+                val timeWidth = if (showEndTime) {
+                    if (compact) 56.dp else timeColumnWidth
+                } else {
+                    if (compact) 40.dp else timeColumnWidthWithoutEndTime
+                }
                 val horizontalState = rememberScrollState()
                 val verticalState = rememberScrollState()
                 val headerHeight = 44.dp
@@ -538,6 +547,7 @@ private fun WeekBoard(
                                     rowHeight = rowHeight,
                                     slots = state.timeSlots,
                                     width = timeWidth,
+                                    showEndTime = showEndTime,
                                 )
                                 days.forEach { day ->
                                     val daySessions = sessions
@@ -604,6 +614,7 @@ private fun TimeColumn(
     rowHeight: Dp,
     slots: List<io.github.fallasleeptimetable.data.TimeSlotEntity>,
     width: Dp,
+    showEndTime: Boolean,
 ) {
     Column(modifier = Modifier.width(width).fillMaxHeight()) {
         repeat(periods) { index ->
@@ -616,32 +627,47 @@ private fun TimeColumn(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
+                if (showEndTime) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Text(
+                            text = period.toString(),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        if (slot != null) {
+                            Spacer(modifier = Modifier.width(2.dp))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = formatMinutes(slot.startMinute),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                                Text(
+                                    text = "–${formatMinutes(slot.endMinute)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // 关闭下课时间时恢复原布局，时间栏收窄，给课程列留更多空间。
                     Text(
                         text = period.toString(),
                         style = MaterialTheme.typography.labelMedium,
                     )
                     if (slot != null) {
-                        Spacer(modifier = Modifier.width(2.dp))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = formatMinutes(slot.startMinute),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                            Text(
-                                text = "–${formatMinutes(slot.endMinute)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
+                        Text(
+                            text = formatMinutes(slot.startMinute),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

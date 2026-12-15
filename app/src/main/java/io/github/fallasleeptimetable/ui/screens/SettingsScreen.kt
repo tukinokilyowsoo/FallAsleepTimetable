@@ -131,6 +131,8 @@ fun SettingsScreen(
     onCustomColorPicked: (Long) -> Unit,
     darkMode: String,
     onDarkModeChange: (String) -> Unit,
+    showEndTime: Boolean,
+    onShowEndTimeChange: (Boolean) -> Unit,
     onShowWelcome: () -> Unit,
     onUpdateTerm: (TermEntity) -> Unit,
     onUpdateTimeSlots: (Long, Int, List<Pair<Int, Int>>, Boolean) -> Unit,
@@ -450,6 +452,24 @@ fun SettingsScreen(
                         )
                     },
                     modifier = Modifier.clickable { showThemeColorDialog = true },
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("显示下课时间") },
+                    supportingContent = { Text("在课表总览页时间栏同时显示每节的结束时间") },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Filled.DateRange,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = showEndTime,
+                            onCheckedChange = onShowEndTimeChange,
+                        )
+                    },
                 )
             }
             item { HorizontalDivider() }

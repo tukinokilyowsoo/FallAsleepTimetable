@@ -49,6 +49,9 @@ class MainActivity : ComponentActivity() {
             var darkMode by rememberSaveable {
                 mutableStateOf(ThemeMode.get(this@MainActivity))
             }
+            var showEndTime by rememberSaveable {
+                mutableStateOf(prefs.getBoolean("show_end_time", true))
+            }
             val darkTheme = when (darkMode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
@@ -89,6 +92,11 @@ class MainActivity : ComponentActivity() {
                         darkMode = mode
                         ThemeMode.set(this@MainActivity, mode)
                         WidgetUpdater.updateAll(this@MainActivity)
+                    },
+                    showEndTime = showEndTime,
+                    onShowEndTimeChange = { enabled ->
+                        showEndTime = enabled
+                        prefs.edit().putBoolean("show_end_time", enabled).apply()
                     },
                     onShowWelcome = {
                         prefs.edit().putBoolean("welcome_seen", false).apply()
