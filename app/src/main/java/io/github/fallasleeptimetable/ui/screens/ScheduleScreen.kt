@@ -678,11 +678,8 @@ private fun WeekBoard(
         val rowHeight = ((maxHeight - headerHeight) / state.periodsPerDay)
             .coerceIn(48.dp, 72.dp)
         val availableDayWidth = (maxWidth - timeWidth) / days.size
-        val dayWidth = if (compact) {
-            maxOf(availableDayWidth, 64.dp)
-        } else {
-            availableDayWidth
-        }
+        // 横向铺满所有显示的星期，周一至周日（含开启周日时）不再需要横滑。
+        val dayWidth = availableDayWidth
         val contentWidth = timeWidth + dayWidth * days.size
 
         Box(

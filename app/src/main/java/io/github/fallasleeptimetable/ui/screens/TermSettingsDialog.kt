@@ -62,7 +62,6 @@ fun TermSettingsDialog(
     var startDate by remember { mutableStateOf(LocalDate.ofEpochDay(term.startDateEpochDay)) }
     var totalWeeks by rememberSaveable { mutableStateOf(term.totalWeeks) }
     var showSaturday by rememberSaveable { mutableStateOf(term.showSaturday) }
-    var showSunday by rememberSaveable { mutableStateOf(term.showSunday) }
     var weekStartDay by rememberSaveable {
         mutableStateOf(term.weekStartDay.coerceIn(1, 7))
     }
@@ -169,11 +168,6 @@ fun TermSettingsDialog(
                         checked = showSaturday,
                         onCheckedChange = { showSaturday = it },
                     )
-                    SwitchRow(
-                        label = "显示周日",
-                        checked = showSunday,
-                        onCheckedChange = { showSunday = it },
-                    )
 
                     Spacer(modifier = Modifier.height(4.dp))
 
@@ -191,7 +185,6 @@ fun TermSettingsDialog(
                                         startDateEpochDay = startDate.toEpochDay(),
                                         totalWeeks = totalWeeks,
                                         showSaturday = showSaturday,
-                                        showSunday = showSunday,
                                         weekStartDay = weekStartDay.coerceIn(1, 7),
                                     ),
                                 )

@@ -472,6 +472,28 @@ fun SettingsScreen(
                     },
                 )
             }
+            item {
+                val term = state.term
+                ListItem(
+                    headlineContent = { Text("显示周日") },
+                    supportingContent = { Text("在课表、小组件和分享图中显示周日；默认关闭") },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Filled.DateRange,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = term?.showSunday == true,
+                            onCheckedChange = { enabled ->
+                                term?.let { onUpdateTerm(it.copy(showSunday = enabled)) }
+                            },
+                            enabled = term != null,
+                        )
+                    },
+                )
+            }
             item { HorizontalDivider() }
 
             item { SectionHeader("小组件") }
