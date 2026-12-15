@@ -96,7 +96,7 @@ Stable releases live in [Releases](https://github.com/tukinokilyowsoo/FallAsleep
 - File: `FallAsleepTimetable_arm64_v1.2.3.apk`
 - Architecture: arm64-v8a (most recent phones and tablets)
 - Size: about 10.5 MB
-- SHA-256: `351477c623cac640a4690e045514abfa0370e961465a3d5316523ecd3d024959`
+- SHA-256: `10336aaf4426ddb43781b2b6bc60cd15d523433d86461b1b9a5f079ff69c1de8`
 
 Future betas are marked as Pre-release; join the Beta plan from Settings → About → Check for updates to receive them.
 

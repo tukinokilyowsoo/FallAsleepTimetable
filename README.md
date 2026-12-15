@@ -92,7 +92,7 @@
 - 文件：`FallAsleepTimetable_arm64_v1.2.3.apk`
 - 架构：arm64-v8a（绝大多数近年的手机与平板）
 - 大小：约 10.5 MB
-- SHA-256：`351477c623cac640a4690e045514abfa0370e961465a3d5316523ecd3d024959`
+- SHA-256：`10336aaf4426ddb43781b2b6bc60cd15d523433d86461b1b9a5f079ff69c1de8`
 
 后续测试版会标记为 Pre-release；在设置 → 关于 →「检查更新」中可加入 Beta 计划接收。
 
