@@ -23,7 +23,7 @@
 
 于是乎就有了这个完全离线、超轻量、无广告、完全免费、长期维护的 Material You 课程表！
 
-> 当前版本：**v1.2.4** · Android 8.0+ · arm64-v8a
+> 当前版本：**v1.2.5** · Android 8.0+ · arm64-v8a
 
 ## Tomo 推荐使用 FallAsleep 课程表！
 
@@ -38,7 +38,8 @@
 ### 课表
 
 - 多课表：主课表、实验课、考研课表分开管理，随时切换。
-- 周次：当前周自动定位、上一周 / 下一周、点击「本周」回到当前周；点「第 N 周」可快速跳转到任意周。
+- 课表名称：点击标题栏的课表名即可重命名当前课表。
+- 周次：当前周自动定位、上一周 / 下一周、左右滑动切换周次，点击「本周」回到当前周；点「第 N 周」可快速跳转到任意周。
 - 课程格：起止周、单双周、连节、颜色、教师、教室、备注。
 - 时间栏：每节同时显示上课、下课时间（可在「设置 → 外观」关闭），总览页无需切到今日页。
 - 上课时间随课表独立保存：每张课表可设置各自的节数与上下课时间，也可一键同步到全部课表。
@@ -89,10 +90,10 @@
 
 正式版发布于 [Releases](https://github.com/tukinokilyowsoo/FallAsleepTimetable/releases/latest)：
 
-- 文件：`FallAsleepTimetable_arm64_v1.2.4.apk`
+- 文件：`FallAsleepTimetable_arm64_v1.2.5.apk`
 - 架构：arm64-v8a（绝大多数近年的手机与平板）
 - 大小：约 10.5 MB
-- SHA-256：`c91c0cf24e5b15a054ce12e50cea24b4dc27449976a8872792e435b1c58dda93`
+- SHA-256：`45fca0c6d19e3416a888d24ba3369a3cd1c5de98292a343754c90185dd83899d`
 
 后续测试版会标记为 Pre-release；在设置 → 关于 →「检查更新」中可加入 Beta 计划接收。
 
@@ -144,6 +145,7 @@ app/src/main/java/io/github/fallasleeptimetable/
 ## 开发与文档
 
 - [M0 记录](docs/M0-记录.md) / [M1 记录](docs/M1-记录.md) / [M2 记录](docs/M2-记录.md) / [M3 记录](docs/M3-记录.md)
+- [v1.2.5 正式版说明](docs/RELEASE-NOTES-v1.2.5.md)
 - [v1.2.4 正式版说明](docs/RELEASE-NOTES-v1.2.4.md)
 - [v1.2.3 正式版说明](docs/RELEASE-NOTES-v1.2.3.md)
 - [v1.2.2 正式版说明](docs/RELEASE-NOTES-v1.2.2.md)

@@ -23,7 +23,7 @@ Done with splash ads! Done with shake-to-jump! Done with over-designed screens! 
 
 So here it is: a completely offline, featherweight, ad-free, absolutely free, long-term-maintained Material You timetable!
 
-> Current version: **v1.2.4** · Android 8.0+ · arm64-v8a
+> Current version: **v1.2.5** · Android 8.0+ · arm64-v8a
 
 ## Tomo says: use FallAsleep Timetable!
 
@@ -38,7 +38,8 @@ So here it is: a completely offline, featherweight, ad-free, absolutely free, lo
 ### Timetable
 
 - Multiple timetables: keep your main, lab and exam-prep schedules apart and switch whenever you like.
-- Weeks: jumps to the current week automatically, previous/next week, and "This week" to snap back; tap the week title to jump to any week.
+- Timetable name: tap the timetable name in the top bar to rename the current timetable.
+- Weeks: jumps to the current week automatically; previous/next week or swipe left/right, and "This week" to snap back; tap the week title to jump to any week.
 - Course cards: week range, odd/even weeks, back-to-back periods, color, teacher, room and notes.
 - Time column: each period shows both start and end times (toggle in Settings → Appearance), so the overview has everything without opening Today.
 - Class times are stored per timetable: each timetable gets its own period count and start/end times, with a one-tap "apply to all timetables" option.
@@ -92,10 +93,10 @@ Settings → Data:
 
 Stable releases live in [Releases](https://github.com/tukinokilyowsoo/FallAsleepTimetable/releases/latest):
 
-- File: `FallAsleepTimetable_arm64_v1.2.4.apk`
+- File: `FallAsleepTimetable_arm64_v1.2.5.apk`
 - Architecture: arm64-v8a (most recent phones and tablets)
 - Size: about 10.5 MB
-- SHA-256: `c91c0cf24e5b15a054ce12e50cea24b4dc27449976a8872792e435b1c58dda93`
+- SHA-256: `45fca0c6d19e3416a888d24ba3369a3cd1c5de98292a343754c90185dd83899d`
 
 Future betas are marked as Pre-release; join the Beta plan from Settings → About → Check for updates to receive them.
 
@@ -148,6 +149,7 @@ app/src/main/java/io/github/fallasleeptimetable/
 ## Development & docs
 
 - [M0 notes](docs/M0-记录.md) / [M1 notes](docs/M1-记录.md) / [M2 notes](docs/M2-记录.md) / [M3 notes](docs/M3-记录.md)
+- [v1.2.5 release notes](docs/RELEASE-NOTES-v1.2.5.md)
 - [v1.2.4 release notes](docs/RELEASE-NOTES-v1.2.4.md)
 - [v1.2.3 release notes](docs/RELEASE-NOTES-v1.2.3.md)
 - [v1.2.2 release notes](docs/RELEASE-NOTES-v1.2.2.md)
