@@ -172,6 +172,8 @@ fun ScheduleScreen(
     onShareClick: () -> Unit,
     onRenameTimetable: (Long, String) -> Unit = { _, _ -> },
     onScheduleScroll: (scrollingDown: Boolean) -> Unit = {},
+    isBottomBarVisible: Boolean = true,
+    onHeaderCollapsedChanged: (Boolean) -> Unit = {},
 ) {
     val term = state.term
     var detailSession by remember { mutableStateOf<VisibleSession?>(null) }
@@ -184,15 +186,45 @@ fun ScheduleScreen(
     val atBottomByWeek = remember { mutableStateMapOf<Int, Boolean>() }
     var dragInProgress by remember { mutableStateOf(false) }
     var snapJob by remember { mutableStateOf<Job?>(null) }
+    var swipeWeekInProgress by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val collapseHeightPx = with(density) { scheduleTopBarHeight.toPx() }
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    LaunchedEffect(state.currentWeek, state.selectedTimetable?.id) {
+    // 状态栏隐藏后 Compose inset 会归零；记住可见时的高度，收起动画仍按完整高度计算。
+    val liveStatusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    var statusBarHeight by remember { mutableStateOf(liveStatusBarHeight) }
+    LaunchedEffect(liveStatusBarHeight) {
+        if (liveStatusBarHeight > 0.dp) {
+            statusBarHeight = liveStatusBarHeight
+        }
+    }
+    val collapseHeightPx = with(density) {
+        (statusBarHeight + scheduleTopBarHeight).toPx()
+    }
+    val headerCollapsed = collapseProgress >= 0.999f
+    LaunchedEffect(headerCollapsed) {
+        onHeaderCollapsedChanged(headerCollapsed)
+    }
+    LaunchedEffect(state.selectedTimetable?.id) {
         snapJob?.cancel()
         snapJob = null
         dragInProgress = false
         collapseProgress = 0f
+        swipeWeekInProgress = false
+        onScheduleScroll(false)
+    }
+    LaunchedEffect(state.currentWeek) {
+        // 抬头和底部导航都收起时，左右滑周只翻页，不把两层 chrome 重新拉出来。
+        val preserveChrome = swipeWeekInProgress &&
+            collapseProgress >= 0.999f &&
+            !isBottomBarVisible
+        if (!preserveChrome) {
+            snapJob?.cancel()
+            snapJob = null
+            dragInProgress = false
+            collapseProgress = 0f
+            onScheduleScroll(false)
+        }
+        swipeWeekInProgress = false
     }
     val currentWeekAtBottom = atBottomByWeek[state.currentWeek] == true
     LaunchedEffect(currentWeekAtBottom) {
@@ -200,14 +232,21 @@ fun ScheduleScreen(
     }
     val haptics = LocalHapticFeedback.current
     val prevWeekWithHaptic = {
+        swipeWeekInProgress = false
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onPrevWeek()
     }
     val nextWeekWithHaptic = {
+        swipeWeekInProgress = false
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onNextWeek()
     }
+    val jumpToCurrentWeek = {
+        swipeWeekInProgress = false
+        onJumpToCurrentWeek()
+    }
     val swipeWeekWithHaptic: (Int) -> Unit = { week ->
+        swipeWeekInProgress = true
         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         onJumpToWeek(week)
     }
@@ -280,7 +319,7 @@ fun ScheduleScreen(
         }
     }
 
-    val topGap = statusBarHeight + scheduleTopBarHeight * (1f - collapseProgress)
+    val topGap = (statusBarHeight + scheduleTopBarHeight) * (1f - collapseProgress)
 
     Box(
         modifier = Modifier
@@ -383,7 +422,7 @@ fun ScheduleScreen(
                                     state = state,
                                     onPrevWeek = prevWeekWithHaptic,
                                     onNextWeek = nextWeekWithHaptic,
-                                    onJumpToCurrentWeek = onJumpToCurrentWeek,
+                                    onJumpToCurrentWeek = jumpToCurrentWeek,
                                     onOpenWeekPicker = { showWeekPicker = true },
                                     modifier = Modifier.weight(2f).fillMaxHeight(),
                                 ) {
@@ -422,7 +461,7 @@ fun ScheduleScreen(
                                 state = state,
                                 onPrevWeek = prevWeekWithHaptic,
                                 onNextWeek = nextWeekWithHaptic,
-                                onJumpToCurrentWeek = onJumpToCurrentWeek,
+                                onJumpToCurrentWeek = jumpToCurrentWeek,
                                 onOpenWeekPicker = { showWeekPicker = true },
                                 modifier = Modifier.fillMaxSize(),
                             ) {
@@ -465,6 +504,7 @@ fun ScheduleScreen(
                 actualWeek = state.actualWeek,
                 totalWeeks = term.totalWeeks,
                 onSelectWeek = { week ->
+                    swipeWeekInProgress = false
                     onJumpToWeek(week)
                     showWeekPicker = false
                 },

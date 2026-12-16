@@ -2,6 +2,7 @@ package io.github.fallasleeptimetable.ui
 
 import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -52,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -67,6 +69,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -74,6 +77,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import io.github.fallasleeptimetable.BuildConfig
 import io.github.fallasleeptimetable.R
 import io.github.fallasleeptimetable.data.update.UpdateCheckResult
@@ -139,8 +145,11 @@ fun FallAsleepApp(
     var eduMessage by remember { mutableStateOf<String?>(null) }
     var showEduUrlDialog by remember { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<Pair<Long, String>?>(null) }
-    // 课表页向下滚动时收起底部导航，向上滚或换周/换页时恢复。
+    // 课表页向下滚动时收起底部导航，向上滚或换页时恢复；抬头与导航都收起时，
+    // 横滑翻周保留收起状态。
     var bottomBarVisible by remember { mutableStateOf(true) }
+    // 抬头收起后，状态栏跟随收起；离开课表页时恢复。
+    var scheduleHeaderCollapsed by remember { mutableStateOf(false) }
     var backProgress by remember { mutableFloatStateOf(0f) }
     var showShareSheet by remember { mutableStateOf(false) }
     var shareMessage by remember { mutableStateOf<String?>(null) }
@@ -188,8 +197,35 @@ fun FallAsleepApp(
         }
     }
 
-    LaunchedEffect(destination, state.currentWeek, state.selectedTimetable?.id) {
+    LaunchedEffect(destination, state.selectedTimetable?.id) {
         bottomBarVisible = true
+    }
+
+    val view = LocalView.current
+    val hideStatusBar = destination == AppDestination.Schedule && scheduleHeaderCollapsed
+    DisposableEffect(hideStatusBar) {
+        val controller = view.context.findActivity()?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view)
+        }
+        if (controller != null) {
+            if (hideStatusBar) {
+                controller.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                controller.show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+        onDispose { }
+    }
+    DisposableEffect(view) {
+        val controller = view.context.findActivity()?.window?.let { window ->
+            WindowCompat.getInsetsController(window, view)
+        }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.statusBars())
+        }
     }
 
     val context = LocalContext.current
@@ -322,6 +358,8 @@ fun FallAsleepApp(
                         onScheduleScroll = { scrollingDown ->
                             bottomBarVisible = !scrollingDown
                         },
+                        bottomBarVisible = bottomBarVisible,
+                        onHeaderCollapsedChanged = { scheduleHeaderCollapsed = it },
                     )
                 }
                 AnimatedVisibility(
@@ -396,6 +434,8 @@ fun FallAsleepApp(
                         onScheduleScroll = { scrollingDown ->
                             bottomBarVisible = !scrollingDown
                         },
+                        bottomBarVisible = bottomBarVisible,
+                        onHeaderCollapsedChanged = { scheduleHeaderCollapsed = it },
                     )
                 }
             }
@@ -652,6 +692,8 @@ private fun AppContent(
     drawScheduleUnderlay: Boolean,
     backProgress: Float,
     onScheduleScroll: (Boolean) -> Unit,
+    bottomBarVisible: Boolean,
+    onHeaderCollapsedChanged: (Boolean) -> Unit,
 ) {
     val scheduleContent: @Composable () -> Unit = {
         ScheduleScreen(
@@ -667,6 +709,8 @@ private fun AppContent(
             onShareClick = onShareClick,
             onRenameTimetable = viewModel::renameTimetable,
             onScheduleScroll = onScheduleScroll,
+            isBottomBarVisible = bottomBarVisible,
+            onHeaderCollapsedChanged = onHeaderCollapsedChanged,
         )
     }
 
@@ -742,4 +786,10 @@ private fun AppContent(
             }
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
