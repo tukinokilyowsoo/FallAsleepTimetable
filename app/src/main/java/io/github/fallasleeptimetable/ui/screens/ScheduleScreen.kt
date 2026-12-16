@@ -166,6 +166,8 @@ fun ScheduleScreen(
     onJumpToCurrentWeek: () -> Unit,
     onJumpToWeek: (Int) -> Unit = {},
     showEndTime: Boolean = true,
+    showTeacher: Boolean = false,
+    showRoom: Boolean = true,
     onDeleteCourse: (Long) -> Unit,
     onEditRequest: (EditorRequest) -> Unit,
     onCreateTimetableRequest: () -> Unit,
@@ -429,6 +431,8 @@ fun ScheduleScreen(
                                     WeekPager(
                                         state = state,
                                         showEndTime = showEndTime,
+                                        showTeacher = showTeacher,
+                                        showRoom = showRoom,
                                         onJumpToWeek = swipeWeekWithHaptic,
                                         onAtBottomChanged = { week, atBottom ->
                                             atBottomByWeek[week] = atBottom
@@ -468,6 +472,8 @@ fun ScheduleScreen(
                                 WeekPager(
                                     state = state,
                                     showEndTime = showEndTime,
+                                    showTeacher = showTeacher,
+                                    showRoom = showRoom,
                                     onJumpToWeek = swipeWeekWithHaptic,
                                     onAtBottomChanged = { week, atBottom ->
                                         atBottomByWeek[week] = atBottom
@@ -573,6 +579,8 @@ private fun ScheduleUiState.forWeek(week: Int): ScheduleUiState {
 private fun WeekPager(
     state: ScheduleUiState,
     showEndTime: Boolean,
+    showTeacher: Boolean,
+    showRoom: Boolean,
     onJumpToWeek: (Int) -> Unit,
     onAtBottomChanged: (Int, Boolean) -> Unit,
     onEmptyClick: (ScheduleUiState, Int, Int) -> Unit,
@@ -631,6 +639,8 @@ private fun WeekPager(
             state = pageState,
             sessions = sessions,
             showEndTime = showEndTime,
+            showTeacher = showTeacher,
+            showRoom = showRoom,
             onAtBottomChanged = { atBottom -> onAtBottomChanged(week, atBottom) },
             onEmptyClick = { day, period -> onEmptyClick(pageState, day, period) },
             onSessionClick = onSessionClick,
@@ -733,6 +743,8 @@ private fun WeekBoard(
     state: ScheduleUiState,
     sessions: List<VisibleSession>,
     showEndTime: Boolean,
+    showTeacher: Boolean,
+    showRoom: Boolean,
     onEmptyClick: (Int, Int) -> Unit,
     onSessionClick: (VisibleSession) -> Unit,
     onAtBottomChanged: (Boolean) -> Unit,
@@ -829,6 +841,8 @@ private fun WeekBoard(
                                 isToday = day == state.todayDayOfWeek &&
                                     state.isCurrentWeek,
                                 compact = compact,
+                                showTeacher = showTeacher,
+                                showRoom = showRoom,
                                 onEmptyClick = { period -> onEmptyClick(day, period) },
                                 onSessionClick = onSessionClick,
                                 modifier = Modifier.width(dayWidth).fillMaxHeight(),
@@ -943,6 +957,8 @@ private fun DayColumn(
     sessions: List<VisibleSession>,
     isToday: Boolean,
     compact: Boolean,
+    showTeacher: Boolean,
+    showRoom: Boolean,
     onEmptyClick: (Int) -> Unit,
     onSessionClick: (VisibleSession) -> Unit,
     modifier: Modifier = Modifier,
@@ -994,16 +1010,26 @@ private fun DayColumn(
             val lane = lanes[session.sessionId] ?: 0
             val colors = courseColors(session.colorIndex)
             val blockWidth = dayWidth / laneCount
+            val teacher = session.teacher?.takeIf { it.isNotBlank() }
+            val room = session.room?.takeIf { it.isNotBlank() }
+            val detailLineCount =
+                (if (showTeacher && teacher != null) 1 else 0) +
+                    (if (showRoom && room != null) 1 else 0)
+            val nameMaxLines = when {
+                detailLineCount >= 2 -> 1
+                compact -> 2
+                else -> 3 - detailLineCount
+            }
             val description = buildString {
                 append(session.name)
                 append("，").append(dayLabel(session.dayOfWeek))
                 append(" ").append(periodLabel(session.startPeriod, session.periodCount))
                 append("，")
                 append(weekRangeLabel(session.startWeek, session.endWeek, session.parity))
-                session.room?.takeIf { it.isNotBlank() }?.let {
+                room?.let {
                     append("，").append(it)
                 }
-                session.teacher?.takeIf { it.isNotBlank() }?.let {
+                teacher?.let {
                     append("，").append(it)
                 }
             }
@@ -1037,13 +1063,24 @@ private fun DayColumn(
                             MaterialTheme.typography.labelMedium
                         },
                         color = colors.content,
-                        maxLines = if (compact) 2 else 3,
+                        maxLines = nameMaxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!compact || blockWidth >= 64.dp) {
-                        session.room?.let { room ->
+                    if (showTeacher) {
+                        teacher?.let {
                             Text(
-                                text = room,
+                                text = it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.content.copy(alpha = 0.8f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (showRoom) {
+                        room?.let {
+                            Text(
+                                text = it,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = colors.content.copy(alpha = 0.8f),
                                 maxLines = 1,

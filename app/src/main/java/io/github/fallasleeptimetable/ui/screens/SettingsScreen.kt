@@ -48,6 +48,8 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -133,6 +135,10 @@ fun SettingsScreen(
     onDarkModeChange: (String) -> Unit,
     showEndTime: Boolean,
     onShowEndTimeChange: (Boolean) -> Unit,
+    showTeacher: Boolean,
+    onShowTeacherChange: (Boolean) -> Unit,
+    showRoom: Boolean,
+    onShowRoomChange: (Boolean) -> Unit,
     onShowWelcome: () -> Unit,
     onUpdateTerm: (TermEntity) -> Unit,
     onUpdateTimeSlots: (Long, Int, List<Pair<Int, Int>>, Boolean) -> Unit,
@@ -468,6 +474,42 @@ fun SettingsScreen(
                         Switch(
                             checked = showEndTime,
                             onCheckedChange = onShowEndTimeChange,
+                        )
+                    },
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("显示教师") },
+                    supportingContent = { Text("在课表卡片的课程格里显示任课教师；默认关闭") },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = showTeacher,
+                            onCheckedChange = onShowTeacherChange,
+                        )
+                    },
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text("显示教室") },
+                    supportingContent = { Text("在课表卡片的课程格里显示上课教室；默认开启") },
+                    leadingContent = {
+                        Icon(
+                            imageVector = Icons.Filled.Place,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingContent = {
+                        Switch(
+                            checked = showRoom,
+                            onCheckedChange = onShowRoomChange,
                         )
                     },
                 )

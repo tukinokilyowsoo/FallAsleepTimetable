@@ -52,6 +52,12 @@ class MainActivity : ComponentActivity() {
             var showEndTime by rememberSaveable {
                 mutableStateOf(prefs.getBoolean("show_end_time", true))
             }
+            var showTeacher by rememberSaveable {
+                mutableStateOf(prefs.getBoolean("show_teacher", false))
+            }
+            var showRoom by rememberSaveable {
+                mutableStateOf(prefs.getBoolean("show_room", true))
+            }
             val darkTheme = when (darkMode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
@@ -97,6 +103,16 @@ class MainActivity : ComponentActivity() {
                     onShowEndTimeChange = { enabled ->
                         showEndTime = enabled
                         prefs.edit().putBoolean("show_end_time", enabled).apply()
+                    },
+                    showTeacher = showTeacher,
+                    onShowTeacherChange = { enabled ->
+                        showTeacher = enabled
+                        prefs.edit().putBoolean("show_teacher", enabled).apply()
+                    },
+                    showRoom = showRoom,
+                    onShowRoomChange = { enabled ->
+                        showRoom = enabled
+                        prefs.edit().putBoolean("show_room", enabled).apply()
                     },
                     onShowWelcome = {
                         prefs.edit().putBoolean("welcome_seen", false).apply()
